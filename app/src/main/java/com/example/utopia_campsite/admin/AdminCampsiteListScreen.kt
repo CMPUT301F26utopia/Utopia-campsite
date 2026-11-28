@@ -68,6 +68,12 @@ fun AdminCampsiteListScreen(
             Text("Messages")
         }
 
+        ExtendedFloatingActionButton(
+            onClick = { navController.navigate("admin/images") },
+            modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)
+        ) {
+            Text("Images")
+        }
 
     }//end box
 
