@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
@@ -41,15 +43,39 @@ import androidx.compose.ui.unit.dp
 fun CampsiteScreens(
     campsite: Campsites,
     onBack: () -> Unit,
-    onSave: (Campsites, (String?) -> Unit) -> Unit
+    onSave: (Campsites, (String?) -> Unit) -> Unit,
+    onSaveLottery: (Campsites, (String?) -> Unit) -> Unit
 ) {
     // Switch between the details screen and the editing form.
     var editing by rememberSaveable(campsite.id) { mutableStateOf(false) }
+    var editingLottery by rememberSaveable(campsite.id) { mutableStateOf(false) }
+    var lotteryError by remember { mutableStateOf<String?>(null) }
 
     // Keep the displayed details updated after a successful save.
     var displayedCampsite by remember(campsite) { mutableStateOf(campsite) }
+    if (editingLottery) {
+        Column {
+            TextButton(onClick = { editingLottery = false }) {
+                Text("Back")
+            }
 
-    if (editing) {
+            lotteryError?.let { Text(it) }
+
+            UpdateLotteryListingScreen(
+                campsite = displayedCampsite,
+                onSave = { updated ->
+                    onSaveLottery(updated) { error ->
+                        if (error == null) {
+                            displayedCampsite = updated
+                            editingLottery = false
+                        } else {
+                            lotteryError = error
+                        }
+                    }
+                }
+            )
+        }
+    } else if (editing) {
         EditCampsiteScreen(
             campsite = displayedCampsite,
             onCancel = { editing = false },
@@ -78,13 +104,21 @@ fun CampsiteScreens(
             }
 
             Text("Campsite details")
-            Text("Name: ${displayedCampsite.name}")
+            Text(
+                text = displayedCampsite.name,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
             Text("Address: ${displayedCampsite.address}")
             Text("Description: ${displayedCampsite.description}")
             Text("Maximum occupants: ${displayedCampsite.maximumOccupants}")
+            Text("Lottery winners: ${displayedCampsite.lotteryWinners}")
             Text("Tags: ${displayedCampsite.tags.joinToString(", ")}")
             Text("Latitude: ${displayedCampsite.latitude}")
             Text("Longitude: ${displayedCampsite.longitude}")
+            // Periods are saved as "start-end", e.g. 10/10/2026-20/10/2026.
+            Text("Registration period: ${displayedCampsite.registrationDate.replace("-", " - ")}")
+            Text("Booking period: ${displayedCampsite.bookingDate.replace("-", " - ")}")
 
             Text(
                 "Available: ${displayedCampsite.availableStartDate}" +
@@ -92,6 +126,12 @@ fun CampsiteScreens(
             )
 
             Button(onClick = { editing = true }) { Text("Edit campsite")}
+            Button(onClick = { lotteryError = null
+                    editingLottery = true
+                }
+            ) {
+                Text("Edit Lottery")
+            }
         }
     }
 }
