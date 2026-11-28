@@ -52,6 +52,7 @@ jobs:
 
     # Retry only when no test results exist, i.e. the emulator died before tests ran (e.g. "adb: device offline")
     - name: Retry Android UI tests (emulator failure only)
+      id: ui_tests_retry
       if: steps.ui_tests.outcome == 'failure' && hashFiles('app/build/outputs/androidTest-results/connected/**/*.xml') == ''
       uses: reactivecircus/android-emulator-runner@v2
       with:
@@ -65,7 +66,7 @@ jobs:
 
     # continue-on-error above would hide real test failures, so fail the job explicitly
     - name: Fail on UI test failures
-      if: steps.ui_tests.outcome == 'failure' && hashFiles('app/build/outputs/androidTest-results/connected/**/*.xml') != ''
+      if: steps.ui_tests.outcome == 'failure' && steps.ui_tests_retry.outcome != 'success'
       run: exit 1
 
     
