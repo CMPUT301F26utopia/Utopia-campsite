@@ -92,6 +92,70 @@ class UserProfileMeScreenTest {
         composeTestRule.onNodeWithText("Notifications: Disabled").assertIsDisplayed()
     }//end testUpdateProfile
 
+    // Checks the Me screen after saving; the photo check catches the profile pic being wiped
+    private fun assertProfileShows(name: String, email: String, phone: String) {
+        composeTestRule.onNodeWithText("Name: $name").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Email: $email").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Phone number: $phone").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Notifications: Enabled").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Profile Picture").assertIsDisplayed()
+    }//end assertProfileShows
+
+    @Test
+    fun testApplyWithAllFieldsBlankKeepsEverything(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("applyChangesButton").performClick()
+        assertProfileShows("Dexter Morgan", "bayharbor@butcher.com", "123456789")
+    }//end testApplyWithAllFieldsBlankKeepsEverything
+
+    @Test
+    fun testOnlyFirstNameChangedKeepsOtherFields(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("firstNameTextField").performTextInput("Jim")
+        composeTestRule.onNodeWithTag("applyChangesButton").performClick()
+        assertProfileShows("Jim Morgan", "bayharbor@butcher.com", "123456789")
+    }//end testOnlyFirstNameChangedKeepsOtherFields
+
+    @Test
+    fun testOnlyLastNameChangedKeepsOtherFields(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("lastNameTextField").performTextInput("Lindsay")
+        composeTestRule.onNodeWithTag("applyChangesButton").performClick()
+        assertProfileShows("Dexter Lindsay", "bayharbor@butcher.com", "123456789")
+    }//end testOnlyLastNameChangedKeepsOtherFields
+
+    @Test
+    fun testOnlyEmailChangedKeepsOtherFields(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("emailTextField").performTextInput("ironLake@gmail.com")
+        composeTestRule.onNodeWithTag("applyChangesButton").performClick()
+        assertProfileShows("Dexter Morgan", "ironLake@gmail.com", "123456789")
+    }//end testOnlyEmailChangedKeepsOtherFields
+
+    @Test
+    fun testOnlyPhoneChangedKeepsOtherFields(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("phoneTextField").performTextInput("987654321")
+        composeTestRule.onNodeWithTag("applyChangesButton").performClick()
+        assertProfileShows("Dexter Morgan", "bayharbor@butcher.com", "987654321")
+    }//end testOnlyPhoneChangedKeepsOtherFields
+
+    @Test
+    fun testClearProfilePictureThenApplyRemovesPhoto(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("clearProfilePictureButton").performClick()
+        composeTestRule.onNodeWithTag("applyChangesButton").performClick()
+        composeTestRule.onNodeWithContentDescription("Profile Picture").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Name: Dexter Morgan").assertIsDisplayed() // other fields untouched
+    }//end testClearProfilePictureThenApplyRemovesPhoto
+
+    @Test
+    fun testClearProfilePictureThenCancelKeepsPhoto(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("clearProfilePictureButton").performClick()
+        composeTestRule.onNodeWithTag("cancelButton").performClick()
+        assertProfileShows("Dexter Morgan", "bayharbor@butcher.com", "123456789")
+    }//end testClearProfilePictureThenCancelKeepsPhoto
 
 
 
