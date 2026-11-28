@@ -38,13 +38,35 @@ jobs:
         sudo udevadm trigger --name-match=kvm
 
     - name: Run Android UI tests
+      id: ui_tests
+      continue-on-error: true
       uses: reactivecircus/android-emulator-runner@v2
       with:
         api-level: 34
         target: google_apis
         arch: x86_64
         profile: pixel_8_pro
+        emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+        disable-animations: true
         script: ./gradlew connectedDebugAndroidTest --stacktrace
+
+    # Retry only when no test results exist, i.e. the emulator died before tests ran (e.g. "adb: device offline")
+    - name: Retry Android UI tests (emulator failure only)
+      if: steps.ui_tests.outcome == 'failure' && hashFiles('app/build/outputs/androidTest-results/connected/**/*.xml') == ''
+      uses: reactivecircus/android-emulator-runner@v2
+      with:
+        api-level: 34
+        target: google_apis
+        arch: x86_64
+        profile: pixel_8_pro
+        emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+        disable-animations: true
+        script: ./gradlew connectedDebugAndroidTest --stacktrace
+
+    # continue-on-error above would hide real test failures, so fail the job explicitly
+    - name: Fail on UI test failures
+      if: steps.ui_tests.outcome == 'failure' && hashFiles('app/build/outputs/androidTest-results/connected/**/*.xml') != ''
+      run: exit 1
 
     
     - name: Upload test reports
