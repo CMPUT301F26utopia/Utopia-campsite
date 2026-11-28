@@ -44,6 +44,7 @@ import java.util.Locale
  * @param messages: the messages to show, oldest first
  * @param onSend: called with the cleaned text when the send button is pressed
  * @param onBack: called when the back arrow is pressed
+ *  * @param readOnly: true hides the message box, e.g. after the reservation ended
  * @param modifier: modifier for the screen
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,6 +55,7 @@ fun ChatScreen(
     messages: List<Message>,
     onSend:(String)->Unit,
     onBack:()-> Unit,
+    readOnly: Boolean = false,
     modifier:Modifier= Modifier
 ){
 
@@ -73,31 +75,39 @@ fun ChatScreen(
             )
         },
         bottomBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .imePadding()
-                    .padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    placeholder = { Text("Message") },
-                    modifier = Modifier.weight(1f),
-                    maxLines = 4
+            if (readOnly) {
+                Text(
+                    text = "This conversation is read only",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp)
                 )
-                IconButton(
-                    onClick = {
-                        val cleaned = MessageValidation.clean(draft)
-                        if (cleaned != null) {
-                            onSend(cleaned)
-                            draft = ""
-                        }
-                    },
-                    enabled = MessageValidation.clean(draft) != null
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .imePadding()
+                        .padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        placeholder = { Text("Message") },
+                        modifier = Modifier.weight(1f),
+                        maxLines = 4
+                    )
+                    IconButton(
+                        onClick = {
+                            val cleaned = MessageValidation.clean(draft)
+                            if (cleaned != null) {
+                                onSend(cleaned)
+                                draft = ""
+                            }
+                        },
+                        enabled = MessageValidation.clean(draft) != null
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+                    }
                 }
             }
         }
@@ -105,8 +115,7 @@ fun ChatScreen(
         innerPadding ->
         if(messages.isEmpty()){
             Text(
-                text = "No messages yet. Say hello!",
-                modifier = Modifier
+                text = if (readOnly) "No messages in this conversation." else "No messages yet. Say hello!",                modifier = Modifier
                     .padding(innerPadding)
                     .padding(16.dp)
             )

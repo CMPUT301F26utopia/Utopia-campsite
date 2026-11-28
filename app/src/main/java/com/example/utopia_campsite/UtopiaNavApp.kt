@@ -384,6 +384,7 @@ fun UtopiaNavApp() {
                                 myId = myId,
                                 onBack = { navController.popBackStack() },
                                 // read only once the entrant is no longer booked at the campsite
+                                readOnly = userId !in loaded.usersBooked
                             )
                         }
                     }
