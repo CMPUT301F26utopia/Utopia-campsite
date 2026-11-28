@@ -9,10 +9,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import android.Manifest
 import android.os.Build
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiSelector
+import androidx.test.rule.GrantPermissionRule
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -21,6 +20,12 @@ class UserProfileMeScreenTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    // Pre-grant so tapping the switch never opens the system permission dialog (flaky on CI).
+    @get:Rule
+    val notificationPermission: GrantPermissionRule =
+        if (Build.VERSION.SDK_INT >= 33) GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+        else GrantPermissionRule.grant() // below Android 13 notifications need no permission
 
     private lateinit var userA: User
 
@@ -77,34 +82,80 @@ class UserProfileMeScreenTest {
         composeTestRule.onNodeWithTag("lastNameTextField").performTextInput("Lindsay")
         composeTestRule.onNodeWithTag("emailTextField").performTextInput("ironLake@gmail.com")
         composeTestRule.onNodeWithTag("phoneTextField").performTextInput("987654321")
+        // Permission is granted, so the switch starts on and this tap turns it off
         composeTestRule.onNodeWithTag("notificationsSwitch").performClick()
-
-        // Handle the android notification box
-        var notiPermissionGranted = false
-        if (Build.VERSION.SDK_INT >= 33) {
-            val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-            val denyButton = device.findObject(UiSelector().textMatches("(?i)don't allow|deny|disallow"))
-            val allowButton = device.findObject(UiSelector().textMatches("(?i)allow"))
-
-            if (denyButton.waitForExists(3000)) {
-                denyButton.click()
-            } else if (allowButton.waitForExists(1000)) {
-                allowButton.click()
-                notiPermissionGranted = true
-            }
-        }
 
         composeTestRule.onNodeWithTag("applyChangesButton").performClick()
         composeTestRule.onNodeWithText("Name: Jim Lindsay").assertIsDisplayed()
         composeTestRule.onNodeWithText("Email: ironLake@gmail.com").assertIsDisplayed()
         composeTestRule.onNodeWithText("Phone number: 987654321").assertIsDisplayed()
-        if (notiPermissionGranted) {
-            composeTestRule.onNodeWithText("Notifications: Enabled").assertIsDisplayed()
-        } else {
-            composeTestRule.onNodeWithText("Notifications: Disabled").assertIsDisplayed()
-        }
+        composeTestRule.onNodeWithText("Notifications: Disabled").assertIsDisplayed()
     }//end testUpdateProfile
 
+    // Checks the Me screen after saving; the photo check catches the profile pic being wiped
+    private fun assertProfileShows(name: String, email: String, phone: String) {
+        composeTestRule.onNodeWithText("Name: $name").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Email: $email").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Phone number: $phone").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Notifications: Enabled").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Profile Picture").assertIsDisplayed()
+    }//end assertProfileShows
+
+    @Test
+    fun testApplyWithAllFieldsBlankKeepsEverything(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("applyChangesButton").performClick()
+        assertProfileShows("Dexter Morgan", "bayharbor@butcher.com", "123456789")
+    }//end testApplyWithAllFieldsBlankKeepsEverything
+
+    @Test
+    fun testOnlyFirstNameChangedKeepsOtherFields(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("firstNameTextField").performTextInput("Jim")
+        composeTestRule.onNodeWithTag("applyChangesButton").performClick()
+        assertProfileShows("Jim Morgan", "bayharbor@butcher.com", "123456789")
+    }//end testOnlyFirstNameChangedKeepsOtherFields
+
+    @Test
+    fun testOnlyLastNameChangedKeepsOtherFields(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("lastNameTextField").performTextInput("Lindsay")
+        composeTestRule.onNodeWithTag("applyChangesButton").performClick()
+        assertProfileShows("Dexter Lindsay", "bayharbor@butcher.com", "123456789")
+    }//end testOnlyLastNameChangedKeepsOtherFields
+
+    @Test
+    fun testOnlyEmailChangedKeepsOtherFields(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("emailTextField").performTextInput("ironLake@gmail.com")
+        composeTestRule.onNodeWithTag("applyChangesButton").performClick()
+        assertProfileShows("Dexter Morgan", "ironLake@gmail.com", "123456789")
+    }//end testOnlyEmailChangedKeepsOtherFields
+
+    @Test
+    fun testOnlyPhoneChangedKeepsOtherFields(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("phoneTextField").performTextInput("987654321")
+        composeTestRule.onNodeWithTag("applyChangesButton").performClick()
+        assertProfileShows("Dexter Morgan", "bayharbor@butcher.com", "987654321")
+    }//end testOnlyPhoneChangedKeepsOtherFields
+
+    @Test
+    fun testClearProfilePictureThenApplyRemovesPhoto(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("clearProfilePictureButton").performClick()
+        composeTestRule.onNodeWithTag("applyChangesButton").performClick()
+        composeTestRule.onNodeWithContentDescription("Profile Picture").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Name: Dexter Morgan").assertIsDisplayed() // other fields untouched
+    }//end testClearProfilePictureThenApplyRemovesPhoto
+
+    @Test
+    fun testClearProfilePictureThenCancelKeepsPhoto(){
+        composeTestRule.onNodeWithTag("editProfileButton").performClick()
+        composeTestRule.onNodeWithTag("clearProfilePictureButton").performClick()
+        composeTestRule.onNodeWithTag("cancelButton").performClick()
+        assertProfileShows("Dexter Morgan", "bayharbor@butcher.com", "123456789")
+    }//end testClearProfilePictureThenCancelKeepsPhoto
 
 
 

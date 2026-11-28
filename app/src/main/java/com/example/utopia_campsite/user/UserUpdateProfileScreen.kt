@@ -120,6 +120,8 @@ fun UserUpdateProfileScreen(
     var email by remember(user) { mutableStateOf("") }
     var phone by remember(user) { mutableStateOf("") }
     var photoUrl by remember(user) { mutableStateOf("") }
+    // Only the Clear button removes the photo; held until Apply so Cancel undoes it
+    var photoCleared by remember(user) { mutableStateOf(false) }
 
     // Whether the "are you sure?" popup for deleting the profile is showing
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -154,7 +156,7 @@ fun UserUpdateProfileScreen(
             value = photoUrl,
             onValueChange = { photoUrl = it },
             label = { Text("Photo URL") },
-            placeholder = { Text(user.photoUrl ?: "") },
+            placeholder = { Text(if (photoCleared) "" else user.photoUrl ?: "") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().testTag("photoUrlTextField")
         )
@@ -220,7 +222,7 @@ fun UserUpdateProfileScreen(
                             // blank field = keep the existing value
                             firstName = firstName.ifBlank { user.firstName },
                             lastName = lastName.ifBlank { user.lastName },
-                            photoUrl = photoUrl,
+                            photoUrl = photoUrl.ifBlank { if (photoCleared) "" else user.photoUrl },
                             email = email.ifBlank { user.email },
                             phone = phone.ifBlank { user.phone },
                             notificationsEnabled = notificationsEnabled
@@ -238,7 +240,7 @@ fun UserUpdateProfileScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = { user.photoUrl = "" },
+                onClick = { photoCleared = true; photoUrl = "" },
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 modifier = Modifier.testTag("clearProfilePictureButton")
             ) { Text("Clear Profile Picture") } // end button
