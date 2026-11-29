@@ -178,258 +178,20 @@ fun UtopiaNavApp() {
             }
         }
     ) { innerPadding ->
-        NavHost(navController = navController, startDestination = startPage, modifier = Modifier.padding(innerPadding)){
-        composable("role_loading") { CircularProgressIndicator() }
-        composable("welcome") { WelcomeScreen(modifier = Modifier, onSignUp = { navController.navigate("sign_up") })}
+        NavHost(navController = navController, startDestination = startPage, modifier = Modifier.padding(innerPadding)) {
+            // ================================================================================================================================================================================
+            // AUTHENTICATION ROUTES
+            // ================================================================================================================================================================================
 
-        //composable route for booked slots and past users booked in a non-active campsites
-        composable("owner/usersBooked/{campsiteId}") { backStackEntry ->
-            val campsiteId = backStackEntry.arguments?.getString("campsiteId")
-            var campsite by remember { mutableStateOf<Campsites?>(null) }
-            var loadFailed by remember { mutableStateOf(false) }
-            // loads fresh from the database each time this screen opens
-            LaunchedEffect(campsiteId) {
-                CampsiteRepository().getCampsite(
-                    campsiteId = campsiteId!!,
-                    onSuccess = {campsite = it },
-                    onFailure = { loadFailed = true }
-                )
-            }//end launched effect
-            when {
-                campsite != null -> CampsiteReservedUsersScreen(
-                    campsite = campsite!!,
-                    onBack = {navController.popBackStack()},
-                    onMessageClick = { userId -> navController.navigate("chat/${campsite!!.id}/$userId") }
-
-                )
-                loadFailed -> Text("Campsite not found")
-                else -> CircularProgressIndicator()
+            composable("role_loading") {
+                CircularProgressIndicator()
             }
 
-        } //end composable route for booked slots
-
-        composable("owner/waitlist/{campsiteId}") { entry ->
-            val campsiteId = entry.arguments?.getString("campsiteId")
-
-            var campsite by remember(campsiteId) {
-                mutableStateOf<Campsites?>(null)
-            }
-
-            LaunchedEffect(campsiteId) {
-                if (campsiteId != null) {
-                    CampsiteRepository().getCampsites(
-                        onSuccess = { campsites ->
-                            campsite = campsites.find { it.id == campsiteId }
-                        },
-                        onFailure = {}
-                    )
-                }
-            }
-
-            campsite?.let {
-                CampsiteWaitlistScreen(
-                    campsite = it,
-                    onBack = { navController.popBackStack() }
-                )
-            }
-        }
-
-        // Composable routers for Campsite Owner
-        composable("owner/campsites") {
-
-            var profileOwner by remember { mutableStateOf<Owner?>(null) }
-            var loadFailed by remember { mutableStateOf(false) }
-            val uid = FirebaseAuth.getInstance().currentUser?.uid
-
-            LaunchedEffect(uid, userRole) {
-                when {
-                    uid == null -> loadFailed = true
-                    // admins have no "owners" doc; build an Owner from their "users" doc
-                    userRole == "admin" -> userRepository.getUser(
-                        userId = uid,
-                        onSuccess = { profileOwner = it.toOwner() },
-                        onFailure = { loadFailed = true }
-                    )
-                    else -> ownerRepository.getOwner(
-                        ownerId = uid,
-                        onSuccess = { profileOwner = it },
-                        onFailure = { loadFailed = true }
-                    )
-                }
-            }
-
-            val loaded = profileOwner
-
-            when {
-                loaded != null -> OwnerCampsiteListScreen(
+            composable("welcome") {
+                WelcomeScreen(
                     modifier = Modifier,
-                    owner = loaded,
-
-                    onMultipleLotteryScreen = {
-                        navController.navigate("owner/combined-lottery/create")
-                    },
-
-                    onCampsiteClick = { campsite ->
-                        navController.navigate("owner/campsite/${campsite.id}")
-                    },
-                    onFilterClick = {
-                        navController.navigate("user/filter")
-                    },
-                    onWaitListClick = { campsite ->
-                        navController.navigate("owner/waitlist/${campsite.id}")
-                    },
-
-                    onBookedSpotsClick = { campsite ->
-                        navController.navigate("owner/usersBooked/${campsite.id}")
-                    },
-
-                    onViewUsersBookedClick = { campsite ->
-                        navController.navigate("owner/usersBooked/${campsite.id}")
-                    },
-
-                    onRegisterClick = {
-                        navController.navigate("owner/register")
-                    },
-
-                    onHostSharedLotteryClick = {
-                        navController.navigate("owner/shared-lottery/create")
-                    },
-
-                    onInviteClick = { lotteryId ->
-                        navController.navigate("owner/shared-lottery/$lotteryId/accept")
-                    }
+                    onSignUp = { navController.navigate("sign_up") }
                 )
-                loadFailed -> Text("Couldn't load campsites")
-
-                else -> CircularProgressIndicator()
-            }
-        }
-            composable("owner/register") {
-                RegisterCampsiteScreen(
-                    onRegistered = {
-                        navController.popBackStack()
-                    }
-                )
-            }
-
-            composable("owner/combined-lottery/create") {
-                MultipleLotteryScreen (
-                    onBack = {
-                        navController.popBackStack()
-                    }
-                )
-            }
-
-            // Shared lotteries with other owners (US 02.04.02)
-            composable("owner/shared-lottery/create") {
-                HostSharedLotteryScreen(
-                    onBack = { navController.popBackStack() },
-                    // go straight to inviting owners; Back from there returns to the listings
-                    onCreated = { lotteryId ->
-                        navController.navigate("owner/shared-lottery/$lotteryId/invite") {
-                            popUpTo("owner/shared-lottery/create") { inclusive = true }
-                        }
-                    }
-                )
-            }
-
-            composable("owner/shared-lottery/{lotteryId}/invite") { entry ->
-                InviteOwnersScreen(
-                    lotteryId = entry.arguments?.getString("lotteryId").orEmpty(),
-                    onBack = { navController.popBackStack() }
-                )
-            }
-
-            composable("owner/shared-lottery/{lotteryId}/accept") { entry ->
-                AcceptInviteScreen(
-                    lotteryId = entry.arguments?.getString("lotteryId").orEmpty(),
-                    onBack = { navController.popBackStack() },
-                    onDone = { navController.popBackStack() }
-                )
-            }
-
-
-
-            // display the selected campsite's owner details.
-            composable("owner/campsite/{campsiteId}") { entry ->
-                val campsiteId = entry.arguments?.getString("campsiteId")
-                val repository = remember { CampsiteRepository() }
-
-                var campsite by remember(campsiteId) {
-                    mutableStateOf<Campsites?>(null)
-                }
-
-                var error by remember(campsiteId) {
-                    mutableStateOf<String?>(null)
-                }
-
-                // Load the selected campsite when this route opens.
-                LaunchedEffect(campsiteId) {
-                    if (campsiteId.isNullOrBlank()) {
-                        error = "Campsite not found."
-                    } else {
-                        repository.getCampsites(
-                            onSuccess = { campsites ->
-                                campsite = campsites.find { it.id == campsiteId }
-
-                                if (campsite == null) {
-                                    error = "Campsite not found."
-                                }
-                            },
-                            onFailure = {
-                                error = it.message ?: "Couldn't load campsite."
-                            }
-                        )
-                    }
-                }
-
-                // In a shared lottery only the host can edit or invite (US 02.04.02)
-                val myUid = FirebaseAuth.getInstance().currentUser?.uid
-                val isHost = campsite?.let { !it.isSharedLottery() || it.ownerId == myUid } ?: false
-
-                when {
-                    campsite != null -> CampsiteScreens(
-                        campsite = campsite!!,
-                        canEdit = isHost,
-                        onInviteOwners = if (campsite!!.isSharedLottery() && isHost) {
-                            { navController.navigate("owner/shared-lottery/${campsite!!.id}/invite") }
-                        } else null,
-
-                        onBack = {
-                            navController.popBackStack()
-                        },
-
-                        // Connect the screen's edit form to Firestore.
-                        onSave = { updated, finished ->
-                            repository.updateCampsiteDetails(
-                                campsite = updated,
-                                onSuccess = {
-                                    campsite = updated
-                                    finished(null)
-                                },
-                                onFailure = {
-                                    finished(it.message ?: "Couldn't save campsite.")
-                                }
-                            )
-                        },
-                        onSaveLottery = { updated, finished ->
-                            repository.updateLotteryListing(
-                                campsite = updated,
-                                onSuccess = {
-                                    campsite = updated
-                                    finished(null)
-                                },
-                                onFailure = {
-                                    finished(it.message ?: "Couldn't update lottery.")
-                                }
-                            )
-                        }
-                    )
-
-                    error != null -> Text(error!!)
-
-                    else -> CircularProgressIndicator()
-                }
             }
 
             composable("sign_up") {
@@ -453,8 +215,19 @@ fun UtopiaNavApp() {
                     }
                 )
             }
-            //composable routers for campsite list and campsite details screen
-            composable("user/campsites"){ UserCampsiteListScreen(filterViewModel = filterViewModel, onFilterClick = { navController.navigate("user/filter") }, navController = navController) }
+
+            // ================================================================================================================================================================================
+            // USER ROUTES
+            // ================================================================================================================================================================================
+
+            composable("user/campsites") {
+                UserCampsiteListScreen(
+                    filterViewModel = filterViewModel,
+                    onFilterClick = { navController.navigate("user/filter") },
+                    navController = navController
+                )
+            }
+
             composable("user/campsite/{campsiteId}") { backStackEntry ->
                 val campsiteId = backStackEntry.arguments?.getString("campsiteId")
                 var campsite by remember { mutableStateOf<Campsites?>(null) }
@@ -509,7 +282,6 @@ fun UtopiaNavApp() {
                 }
             }
 
-            // Composable route for the user profile
             composable("user/profile") {
                 var profileUser by remember { mutableStateOf<User?>(null) }
                 var profileOwner by remember { mutableStateOf<Owner?>(null) }
@@ -609,7 +381,6 @@ fun UtopiaNavApp() {
                 }
             }
 
-            // Composable route for the user's notifications screen
             composable("user/notifications") {
                 val uid = FirebaseAuth.getInstance().currentUser?.uid
 
@@ -729,6 +500,438 @@ fun UtopiaNavApp() {
                 }
             }
 
+            composable("user/filter") {
+                UserFilterScreen(
+                    modifier = Modifier,
+                    filterViewModel = filterViewModel,
+                    navController = navController
+                )
+            }
+
+            composable("user/filter/result") {
+                UserFilterResultScreen(modifier = Modifier,
+                    filterViewModel = filterViewModel,
+                    navController = navController,
+                    onCampsiteClick = { navController.navigate("user/campsite/${it.id}") }
+                )
+            }
+
+
+            // ================================================================================================================================================================================
+            // OWNER ROUTES
+            // ================================================================================================================================================================================
+
+            // Composable routers for Campsite Owner
+            composable("owner/campsites") {
+
+                var profileOwner by remember { mutableStateOf<Owner?>(null) }
+                var loadFailed by remember { mutableStateOf(false) }
+                val uid = FirebaseAuth.getInstance().currentUser?.uid
+
+                LaunchedEffect(uid, userRole) {
+                    when {
+                        uid == null -> loadFailed = true
+                        // admins have no "owners" doc; build an Owner from their "users" doc
+                        userRole == "admin" -> userRepository.getUser(
+                            userId = uid,
+                            onSuccess = { profileOwner = it.toOwner() },
+                            onFailure = { loadFailed = true }
+                        )
+                        else -> ownerRepository.getOwner(
+                            ownerId = uid,
+                            onSuccess = { profileOwner = it },
+                            onFailure = { loadFailed = true }
+                        )
+                    }
+                }
+
+                val loaded = profileOwner
+
+                when {
+                    loaded != null -> OwnerCampsiteListScreen(
+                        modifier = Modifier,
+                        owner = loaded,
+
+                        onMultipleLotteryScreen = {
+                            navController.navigate("owner/combined-lottery/create")
+                        },
+
+                        onCampsiteClick = { campsite ->
+                            navController.navigate("owner/campsite/${campsite.id}")
+                        },
+                        onFilterClick = {
+                            navController.navigate("user/filter")
+                        },
+                        onWaitListClick = { campsite ->
+                            navController.navigate("owner/waitlist/${campsite.id}")
+                        },
+
+                        onBookedSpotsClick = { campsite ->
+                            navController.navigate("owner/usersBooked/${campsite.id}")
+                        },
+
+                        onViewUsersBookedClick = { campsite ->
+                            navController.navigate("owner/usersBooked/${campsite.id}")
+                        },
+
+                        onRegisterClick = {
+                            navController.navigate("owner/register")
+                        },
+
+                        onHostSharedLotteryClick = {
+                            navController.navigate("owner/shared-lottery/create")
+                        },
+
+                        onInviteClick = { lotteryId ->
+                            navController.navigate("owner/shared-lottery/$lotteryId/accept")
+                        }
+                    )
+                    loadFailed -> Text("Couldn't load campsites")
+
+                    else -> CircularProgressIndicator()
+                }
+            }
+
+            // display the selected campsite's owner details.
+            composable("owner/campsite/{campsiteId}") { entry ->
+                val campsiteId = entry.arguments?.getString("campsiteId")
+                val repository = remember { CampsiteRepository() }
+
+                var campsite by remember(campsiteId) {
+                    mutableStateOf<Campsites?>(null)
+                }
+
+                var error by remember(campsiteId) {
+                    mutableStateOf<String?>(null)
+                }
+
+                // Load the selected campsite when this route opens.
+                LaunchedEffect(campsiteId) {
+                    if (campsiteId.isNullOrBlank()) {
+                        error = "Campsite not found."
+                    } else {
+                        repository.getCampsites(
+                            onSuccess = { campsites ->
+                                campsite = campsites.find { it.id == campsiteId }
+
+                                if (campsite == null) {
+                                    error = "Campsite not found."
+                                }
+                            },
+                            onFailure = {
+                                error = it.message ?: "Couldn't load campsite."
+                            }
+                        )
+                    }
+                }
+
+                // In a shared lottery only the host can edit or invite (US 02.04.02)
+                val myUid = FirebaseAuth.getInstance().currentUser?.uid
+                val isHost = campsite?.let { !it.isSharedLottery() || it.ownerId == myUid } ?: false
+
+                when {
+                    campsite != null -> CampsiteScreens(
+                        campsite = campsite!!,
+                        canEdit = isHost,
+                        onInviteOwners = if (campsite!!.isSharedLottery() && isHost) {
+                            { navController.navigate("owner/shared-lottery/${campsite!!.id}/invite") }
+                        } else null,
+
+                        onBack = {
+                            navController.popBackStack()
+                        },
+
+                        // Connect the screen's edit form to Firestore.
+                        onSave = { updated, finished ->
+                            repository.updateCampsiteDetails(
+                                campsite = updated,
+                                onSuccess = {
+                                    campsite = updated
+                                    finished(null)
+                                },
+                                onFailure = {
+                                    finished(it.message ?: "Couldn't save campsite.")
+                                }
+                            )
+                        },
+                        onSaveLottery = { updated, finished ->
+                            repository.updateLotteryListing(
+                                campsite = updated,
+                                onSuccess = {
+                                    campsite = updated
+                                    finished(null)
+                                },
+                                onFailure = {
+                                    finished(it.message ?: "Couldn't update lottery.")
+                                }
+                            )
+                        }
+                    )
+
+                    error != null -> Text(error!!)
+
+                    else -> CircularProgressIndicator()
+                }
+            }
+
+            composable("owner/register") {
+                RegisterCampsiteScreen(
+                    onRegistered = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            //composable route for booked slots and past users booked in a non-active campsites
+            composable("owner/usersBooked/{campsiteId}") { backStackEntry ->
+                val campsiteId = backStackEntry.arguments?.getString("campsiteId")
+                var campsite by remember { mutableStateOf<Campsites?>(null) }
+                var loadFailed by remember { mutableStateOf(false) }
+                // loads fresh from the database each time this screen opens
+                LaunchedEffect(campsiteId) {
+                    CampsiteRepository().getCampsite(
+                        campsiteId = campsiteId!!,
+                        onSuccess = {campsite = it },
+                        onFailure = { loadFailed = true }
+                    )
+                }//end launched effect
+                when {
+                    campsite != null -> CampsiteReservedUsersScreen(
+                        campsite = campsite!!,
+                        onBack = {navController.popBackStack()},
+                        onMessageClick = { userId -> navController.navigate("chat/${campsite!!.id}/$userId") }
+
+                    )
+                    loadFailed -> Text("Campsite not found")
+                    else -> CircularProgressIndicator()
+                }
+
+            }
+
+            composable("owner/waitlist/{campsiteId}") { entry ->
+                val campsiteId = entry.arguments?.getString("campsiteId")
+
+                var campsite by remember(campsiteId) {
+                    mutableStateOf<Campsites?>(null)
+                }
+
+                LaunchedEffect(campsiteId) {
+                    if (campsiteId != null) {
+                        CampsiteRepository().getCampsites(
+                            onSuccess = { campsites ->
+                                campsite = campsites.find { it.id == campsiteId }
+                            },
+                            onFailure = {}
+                        )
+                    }
+                }
+
+                campsite?.let {
+                    CampsiteWaitlistScreen(
+                        campsite = it,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+            }
+
+            composable("owner/combined-lottery/create") {
+                MultipleLotteryScreen (
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            // Shared lotteries with other owners (US 02.04.02)
+            composable("owner/shared-lottery/create") {
+                HostSharedLotteryScreen(
+                    onBack = { navController.popBackStack() },
+                    // go straight to inviting owners; Back from there returns to the listings
+                    onCreated = { lotteryId ->
+                        navController.navigate("owner/shared-lottery/$lotteryId/invite") {
+                            popUpTo("owner/shared-lottery/create") { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable("owner/shared-lottery/{lotteryId}/invite") { entry ->
+                InviteOwnersScreen(
+                    lotteryId = entry.arguments?.getString("lotteryId").orEmpty(),
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable("owner/shared-lottery/{lotteryId}/accept") { entry ->
+                AcceptInviteScreen(
+                    lotteryId = entry.arguments?.getString("lotteryId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onDone = { navController.popBackStack() }
+                )
+            }
+
+            // ================================================================================================================================================================================
+            // ADMIN ROUTES
+            // ================================================================================================================================================================================
+
+            composable("admin/campsites") {
+                AdminCampsiteListScreen(
+                    onFilterClick = { navController.navigate("admin/filter") },
+                    navController = navController
+                )
+            }
+
+            composable("admin/campsite/{campsiteId}") { backStackEntry ->
+                val campsiteId = backStackEntry.arguments?.getString("campsiteId")
+                var campsite by remember { mutableStateOf<Campsites?>(null) }
+                var loadFailed by remember {mutableStateOf(false)}
+                // loads fresh from the database each time this screen opens
+                LaunchedEffect(campsiteId) {
+                    CampsiteRepository().getCampsites(
+                        onSuccess = { campsites ->
+                            val found = campsites.find { it.id == campsiteId }
+                            if (found != null) campsite = found else loadFailed = true
+                        },
+                        onFailure = { loadFailed = true }
+                    )
+                }//end launched effect
+                when {
+                    campsite != null -> AdminCampsiteDetailScreen(campsite = campsite!!, navController = navController)
+                    loadFailed -> Text("Couldn't load campsite")
+                    else -> CircularProgressIndicator()
+                }
+            }
+
+            composable("admin/campsite/{campsiteId}/reviews") { backStackEntry ->
+                val campsiteId = backStackEntry.arguments?.getString("campsiteId")
+                var campsite by remember { mutableStateOf<Campsites?>(null) }
+                var loadFailed by remember { mutableStateOf(false) }
+                // loads fresh from the database each time this screen opens
+                LaunchedEffect(campsiteId) {
+                    CampsiteRepository().getCampsites(
+                        onSuccess = { campsites ->
+                            val found = campsites.find { it.id == campsiteId }
+                            if (found != null) campsite = found else loadFailed = true
+                        },
+                        onFailure = { loadFailed = true }
+                    )
+                }//end launched effect
+                when {
+                    campsite != null -> AdminCampsiteReviewsScreen(campsite = campsite!!, navController = navController)
+                    loadFailed -> Text("Couldn't load campsite")
+                    else -> CircularProgressIndicator()
+                }
+            }
+
+            composable("admin/campsite/{campsiteId}/ratings") { backStackEntry ->
+                val campsiteId = backStackEntry.arguments?.getString("campsiteId")
+                var campsite by remember { mutableStateOf<Campsites?>(null) }
+                var loadFailed by remember { mutableStateOf(false) }
+                // loads fresh from the database each time this screen opens
+                LaunchedEffect(campsiteId) {
+                    CampsiteRepository().getCampsites(
+                        onSuccess = { campsites ->
+                            val found = campsites.find { it.id == campsiteId }
+                            if (found != null) campsite = found else loadFailed = true
+                        },
+                        onFailure = { loadFailed = true }
+                    )
+                }//end launched effect
+                when {
+                    campsite != null -> AdminCampsiteRatingsScreen(campsite = campsite!!, navController = navController)
+                    loadFailed -> Text("Couldn't load campsite")
+                    else -> CircularProgressIndicator()
+                }
+            }
+
+            composable("admin/filter") {
+                UserFilterScreen(
+                    modifier = Modifier,
+                    filterViewModel = filterViewModel,
+                    navController = navController,
+                    resultRoute = "admin/filter/result"
+                )
+            }
+
+            composable("admin/filter/result") {
+                UserFilterResultScreen(
+                    modifier = Modifier,
+                    filterViewModel = filterViewModel,
+                    navController = navController,
+                    onCampsiteClick = { navController.navigate("admin/campsite/${it.id}") }
+                )
+            }
+
+            composable("admin/images") {
+                if (userRole != "admin") {
+                    Text("Only admins can manage images")
+                } else {
+                    AdminImageScreen()
+                }
+            }
+
+            composable("admin/conversations") {
+                if (userRole != "admin") {
+                    Text("Only admins can review conversations")
+                } else {
+                    AdminConversationListRoute(
+                        onConversationClick = { navController.navigate("admin/conversation/${it.id}") },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+            }
+
+            composable("admin/conversation/{conversationId}") { backStackEntry ->
+                val conversationId = backStackEntry.arguments?.getString("conversationId")
+                when {
+                    userRole != "admin" -> Text("Only admins can review conversations")
+                    conversationId == null -> Text("Couldn't open the conversation")
+                    else -> AdminConversationRoute(
+                        conversationId = conversationId,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+            }
+
+            composable("admin/allnotifications") {
+                val ownersList = remember { mutableStateListOf<Owner>() }
+                val usersList = remember { mutableStateListOf<User>() }
+                val notificationsList = remember { mutableStateListOf<Notification>() }
+
+                LaunchedEffect(Unit) {
+                    UserRepository().getUsers(
+                        onSuccess = { userList ->
+                            usersList.clear()
+                            usersList.addAll(userList)
+                        },
+                        onFailure = {}
+                    )
+
+                    OwnerRepository().getOwners(
+                        onSuccess = { ownerList ->
+                            ownersList.clear()
+                            ownersList.addAll(ownerList)
+                        },
+                        onFailure = {}
+                    )
+
+                    NotificationRepository().getNotifications(
+                        onSuccess = { notificationList ->
+                            notificationsList.clear()
+                            notificationsList.addAll(notificationList)
+                        },
+                        onFailure = {}
+                    )
+
+                }//end launched effect
+
+                NotificationsLogScreen(notificationsList, usersList, ownersList)
+            }
+
+            // ================================================================================================================================================================================
+            // SHARED ROUTES
+            // ================================================================================================================================================================================
+
             // Composable route for a conversation between a campsite's owner and an entrant who reserved it
             // chat/{campsiteId}/{userId}: userId is the entrant, both people open the same route
             composable("chat/{campsiteId}/{userId}") { backStackEntry ->
@@ -769,159 +972,6 @@ fun UtopiaNavApp() {
                     else -> CircularProgressIndicator()
                 }
             }
-            // Composable routes for user filter
-            composable("user/filter") { UserFilterScreen(modifier = Modifier, filterViewModel = filterViewModel, navController = navController) }
-            composable("user/filter/result") { UserFilterResultScreen(modifier = Modifier, filterViewModel = filterViewModel, navController = navController, onCampsiteClick = { navController.navigate("user/campsite/${it.id}") }) }
-
-            composable("admin/campsites") {
-                AdminCampsiteListScreen(
-                    onFilterClick = { navController.navigate("admin/filter") },
-                    navController = navController
-                )
-            }
-            composable("admin/filter") {
-                UserFilterScreen(
-                    modifier = Modifier,
-                    filterViewModel = filterViewModel,
-                    navController = navController,
-                    resultRoute = "admin/filter/result"
-                )
-            }
-
-            composable("admin/images") {
-                if (userRole != "admin") {
-                    Text("Only admins can manage images")
-                } else {
-                    AdminImageScreen()
-                }
-            }
-            // Composable routes for admins reviewing conversations, read only
-            composable("admin/conversations") {
-                if (userRole != "admin") {
-                    Text("Only admins can review conversations")
-                } else {
-                    AdminConversationListRoute(
-                        onConversationClick = { navController.navigate("admin/conversation/${it.id}") },
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-            }
-            composable("admin/conversation/{conversationId}") { backStackEntry ->
-                val conversationId = backStackEntry.arguments?.getString("conversationId")
-                when {
-                    userRole != "admin" -> Text("Only admins can review conversations")
-                    conversationId == null -> Text("Couldn't open the conversation")
-                    else -> AdminConversationRoute(
-                        conversationId = conversationId,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-            }
-            composable("admin/filter/result") {
-                UserFilterResultScreen(
-                    modifier = Modifier,
-                    filterViewModel = filterViewModel,
-                    navController = navController,
-                    onCampsiteClick = { navController.navigate("admin/campsite/${it.id}") }
-                )
-            }
-
-            composable("admin/campsite/{campsiteId}") { backStackEntry ->
-                val campsiteId = backStackEntry.arguments?.getString("campsiteId")
-                var campsite by remember { mutableStateOf<Campsites?>(null) }
-                var loadFailed by remember {mutableStateOf(false)}
-                // loads fresh from the database each time this screen opens
-                LaunchedEffect(campsiteId) {
-                    CampsiteRepository().getCampsites(
-                        onSuccess = { campsites ->
-                            val found = campsites.find { it.id == campsiteId }
-                            if (found != null) campsite = found else loadFailed = true
-                        },
-                        onFailure = { loadFailed = true }
-                    )
-                }//end launched effect
-                when {
-                    campsite != null -> AdminCampsiteDetailScreen(campsite = campsite!!, navController = navController)
-                    loadFailed -> Text("Couldn't load campsite")
-                    else -> CircularProgressIndicator()
-                }
-            }
-            composable("admin/campsite/{campsiteId}/reviews") { backStackEntry ->
-                val campsiteId = backStackEntry.arguments?.getString("campsiteId")
-                var campsite by remember { mutableStateOf<Campsites?>(null) }
-                var loadFailed by remember { mutableStateOf(false) }
-                // loads fresh from the database each time this screen opens
-                LaunchedEffect(campsiteId) {
-                    CampsiteRepository().getCampsites(
-                        onSuccess = { campsites ->
-                            val found = campsites.find { it.id == campsiteId }
-                            if (found != null) campsite = found else loadFailed = true
-                        },
-                        onFailure = { loadFailed = true }
-                    )
-                }//end launched effect
-                when {
-                    campsite != null -> AdminCampsiteReviewsScreen(campsite = campsite!!, navController = navController)
-                    loadFailed -> Text("Couldn't load campsite")
-                    else -> CircularProgressIndicator()
-                }
-            }
-            composable("admin/campsite/{campsiteId}/ratings") { backStackEntry ->
-                val campsiteId = backStackEntry.arguments?.getString("campsiteId")
-                var campsite by remember { mutableStateOf<Campsites?>(null) }
-                var loadFailed by remember { mutableStateOf(false) }
-                // loads fresh from the database each time this screen opens
-                LaunchedEffect(campsiteId) {
-                    CampsiteRepository().getCampsites(
-                        onSuccess = { campsites ->
-                            val found = campsites.find { it.id == campsiteId }
-                            if (found != null) campsite = found else loadFailed = true
-                        },
-                        onFailure = { loadFailed = true }
-                    )
-                }//end launched effect
-                when {
-                    campsite != null -> AdminCampsiteRatingsScreen(campsite = campsite!!, navController = navController)
-                    loadFailed -> Text("Couldn't load campsite")
-                    else -> CircularProgressIndicator()
-                }
-            }
-
-            //composable route of viewing all notifications of owners and users made for admin log
-            composable("admin/allnotifications") {
-                val ownersList = remember { mutableStateListOf<Owner>() }
-                val usersList = remember { mutableStateListOf<User>() }
-                val notificationsList = remember { mutableStateListOf<Notification>() }
-
-                LaunchedEffect(Unit) {
-                    UserRepository().getUsers(
-                        onSuccess = { userList ->
-                            usersList.clear()
-                            usersList.addAll(userList)
-                        },
-                        onFailure = {}
-                    )
-
-                    OwnerRepository().getOwners(
-                        onSuccess = { ownerList ->
-                            ownersList.clear()
-                            ownersList.addAll(ownerList)
-                        },
-                        onFailure = {}
-                    )
-
-                    NotificationRepository().getNotifications(
-                        onSuccess = { notificationList ->
-                            notificationsList.clear()
-                            notificationsList.addAll(notificationList)
-                        },
-                        onFailure = {}
-                    )
-
-                }//end launched effect
-
-                NotificationsLogScreen(notificationsList, usersList, ownersList)
-            } //end composable
 
         } //end NavHost
     } //end Scaffold
