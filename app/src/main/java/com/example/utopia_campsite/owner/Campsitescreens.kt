@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,7 +23,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.utopia_campsite.user.UserRepository
+import com.google.firebase.auth.FirebaseAuth
 
 /**
  * Displays the selected campsite's details and switches to the editing form
@@ -35,6 +41,10 @@ import androidx.compose.ui.unit.dp
  * @param onSave called with the edited campsite and a completion callback;
  *               the caller saves the changes and invokes the callback with
  *               null on success or an error message on failure
+ * @param canEdit false hides the edit buttons, e.g. for an owner who joined
+ *                someone else's shared lottery (US 02.04.02)
+ * @param onInviteOwners when not null, shows an "Invite owners" button for the
+ *                       host of a shared lottery (US 02.04.02)
  */
 
 @Composable
@@ -42,12 +52,15 @@ fun CampsiteScreens(
     campsite: Campsites,
     onBack: () -> Unit,
     onSave: (Campsites, (String?) -> Unit) -> Unit,
-    onSaveLottery: (Campsites, (String?) -> Unit) -> Unit
+    onSaveLottery: (Campsites, (String?) -> Unit) -> Unit,
+    canEdit: Boolean = true,
+    onInviteOwners: (() -> Unit)? = null
 ) {
     // Switch between the details screen and the editing form.
     var editing by rememberSaveable(campsite.id) { mutableStateOf(false) }
     var editingLottery by rememberSaveable(campsite.id) { mutableStateOf(false) }
     var lotteryError by remember { mutableStateOf<String?>(null) }
+    var showNotificationDialog by remember { mutableStateOf(false)}
 
     // Keep the displayed details updated after a successful save.
     var displayedCampsite by remember(campsite) { mutableStateOf(campsite) }
@@ -102,25 +115,147 @@ fun CampsiteScreens(
             }
 
             Text("Campsite details")
-            Text("Name: ${displayedCampsite.name}")
+            Text(
+                text = displayedCampsite.name,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
             Text("Address: ${displayedCampsite.address}")
             Text("Description: ${displayedCampsite.description}")
             Text("Maximum occupants: ${displayedCampsite.maximumOccupants}")
+            Text("Lottery winners: ${displayedCampsite.lotteryWinners}")
             Text("Tags: ${displayedCampsite.tags.joinToString(", ")}")
             Text("Latitude: ${displayedCampsite.latitude}")
             Text("Longitude: ${displayedCampsite.longitude}")
+            // Periods are saved as "start-end", e.g. 10/10/2026-20/10/2026.
+            Text("Registration period: ${displayedCampsite.registrationDate.replace("-", " - ")}")
+            Text("Booking period: ${displayedCampsite.bookingDate.replace("-", " - ")}")
 
             Text(
                 "Available: ${displayedCampsite.availableStartDate}" +
                         " - ${displayedCampsite.availableEndDate}"
             )
 
-            Button(onClick = { editing = true }) { Text("Edit campsite")}
-            Button(onClick = { lotteryError = null
-                    editingLottery = true
+            if (displayedCampsite.isSharedLottery()) {
+                Text("Campsites in this shared lottery: ${displayedCampsite.campsiteIds.size}")
+            }
+
+            if (canEdit) {
+                Button(onClick = { editing = true }) { Text("Edit campsite")}
+                Button(onClick = { lotteryError = null
+                        editingLottery = true
+                    }
+                ) {
+                    Text("Edit Lottery")
                 }
-            ) {
-                Text("Edit Lottery")
+            } else {
+                Text("Only the lottery's host can change its details or periods.")
+            }
+
+            onInviteOwners?.let { invite ->
+                Button(onClick = invite) { Text("Invite owners") }
+            }
+
+            Button(
+                onClick = {
+                    showNotificationDialog = true
+                }
+            ) { Text("Send Notification") }
+
+            if (showNotificationDialog) {
+                var title by remember { mutableStateOf("") }
+                var body by remember { mutableStateOf("") }
+                var sending by remember { mutableStateOf(false) }
+                var error by remember { mutableStateOf<String?>(null) }
+                var successMessage by remember { mutableStateOf<String?>(null) }
+
+                AlertDialog(
+                    onDismissRequest = { showNotificationDialog = false },
+                    title = { Text("Send Notification to Waitlist") },
+                    text = {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = title,
+                                onValueChange = { title = it },
+                                label = { Text("Title") },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = body,
+                                onValueChange = { body = it },
+                                label = { Text("Message Body") },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            error?.let { Text(it, color = Color.Red) }
+                            successMessage?.let { Text(it, color = Color.Green) }
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            enabled = !sending,
+                            onClick = {
+                                if (title.isBlank() || body.isBlank()) {
+                                    error = "Title and body cannot be blank."
+                                    return@Button
+                                }
+                                sending = true
+                                error = null
+
+                                CampsiteRepository().getCampsite(
+                                    campsiteId = displayedCampsite.id,
+                                    onSuccess = { freshCampsite ->
+                                        if (freshCampsite.lotteryWaitlist.isEmpty()) {
+                                            sending = false
+                                            error = "The lottery waitlist is empty."
+                                            return@getCampsite
+                                        }
+                                        UserRepository().getUsers(
+                                            onSuccess = { allUsers ->
+                                                val recipients = allUsers.filter { it.deviceID in freshCampsite.lotteryWaitlist }
+                                                NotificationRepository().send(
+                                                    ownerId = FirebaseAuth.getInstance().currentUser?.uid ?: "",
+                                                    campsiteId = freshCampsite.id,
+                                                    title = title.trim(),
+                                                    body = body.trim(),
+                                                    recipients = recipients,
+                                                    onSuccess = {
+                                                        sending = false
+                                                        successMessage = "Notification sent successfully!"
+                                                    },
+                                                    onFailure = { err ->
+                                                        sending = false
+                                                        error = "Failed to send: ${err.message}"
+                                                    }
+                                                )
+                                            },
+                                            onFailure = { e ->
+                                                sending = false
+                                                error = "Failed to load waitlist users: ${e.message}"
+                                            }
+                                        )
+                                    },
+                                    onFailure = { e ->
+                                        sending = false
+                                        error = "Failed to load campsite details: ${e.message}"
+                                    }
+                                )
+                            }
+                        ) {
+                            Text(if (sending) "Sending..." else "Send")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            enabled = !sending,
+                            onClick = { showNotificationDialog = false }
+                        ) {
+                            Text("Close")
+                        }
+                    }
+                )
             }
         }
     }

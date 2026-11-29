@@ -38,6 +38,7 @@ import com.example.utopia_campsite.user.UserCampsiteFilterViewModel
 import com.example.utopia_campsite.user.UserCampsiteListScreen
 import com.example.utopia_campsite.user.UserFilterScreen
 import com.example.utopia_campsite.user.UserFilterResultScreen
+import com.example.utopia_campsite.user.UserProfileMeScreen
 import com.example.utopia_campsite.user.UserProfileScreen
 import com.example.utopia_campsite.user.UserNotificationsScreen
 import com.example.utopia_campsite.user.UserRepository
@@ -46,12 +47,20 @@ import com.example.utopia_campsite.messaging.Conversation
 import com.example.utopia_campsite.messaging.ChatRoute
 import com.example.utopia_campsite.user.util.BottomNavigationBar
 import com.example.utopia_campsite.owner.CampsiteScreens
+import com.example.utopia_campsite.owner.CampsiteWaitlistScreen
 import com.example.utopia_campsite.owner.RegisterCampsiteScreen
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.pipeline.Expression.Companion.type
 import com.example.utopia_campsite.user.LotteryWinnerScreen
 import com.example.utopia_campsite.owner.MultipleLotteryScreen
+import com.example.utopia_campsite.owner.AcceptInviteScreen
+import com.example.utopia_campsite.owner.HostSharedLotteryScreen
+import com.example.utopia_campsite.owner.InviteOwnersScreen
+import com.example.utopia_campsite.owner.SharedLotteryRepository
+import com.example.utopia_campsite.owner.SharedLotteryRules
+import com.example.utopia_campsite.owner.isSharedLottery
+import com.example.utopia_campsite.user.MultipleLotteryWinnerScreen
 
 /**
  * Defines the navigation routes between the application's screens
@@ -62,7 +71,7 @@ import com.example.utopia_campsite.owner.MultipleLotteryScreen
 @Composable
 fun UtopiaNavApp() {
     var showUserNavigation by remember { mutableStateOf(false) }
-    var showOwnerNavigation by remember { mutableStateOf(true) }
+    var showOwnerNavigation by remember { mutableStateOf(false) }
     var showAdminNavigation by remember { mutableStateOf(false) }
 
     // Tracks the authenticated user's role for admin switching
@@ -152,6 +161,32 @@ fun UtopiaNavApp() {
 
         } //end composable route for booked slots
 
+        composable("owner/waitlist/{campsiteId}") { entry ->
+            val campsiteId = entry.arguments?.getString("campsiteId")
+
+            var campsite by remember(campsiteId) {
+                mutableStateOf<Campsites?>(null)
+            }
+
+            LaunchedEffect(campsiteId) {
+                if (campsiteId != null) {
+                    CampsiteRepository().getCampsites(
+                        onSuccess = { campsites ->
+                            campsite = campsites.find { it.id == campsiteId }
+                        },
+                        onFailure = {}
+                    )
+                }
+            }
+
+            campsite?.let {
+                CampsiteWaitlistScreen(
+                    campsite = it,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+        }
+
         // Composable routers for Campsite Owner
         composable("owner/campsites") {
 
@@ -188,7 +223,9 @@ fun UtopiaNavApp() {
                     onFilterClick = {
                         navController.navigate("user/filter")
                     },
-                    onWaitListClick = {},
+                    onWaitListClick = { campsite ->
+                        navController.navigate("owner/waitlist/${campsite.id}")
+                    },
 
                     onBookedSpotsClick = { campsite ->
                         navController.navigate("owner/usersBooked/${campsite.id}")
@@ -200,6 +237,14 @@ fun UtopiaNavApp() {
 
                     onRegisterClick = {
                         navController.navigate("owner/register")
+                    },
+
+                    onHostSharedLotteryClick = {
+                        navController.navigate("owner/shared-lottery/create")
+                    },
+
+                    onInviteClick = { lotteryId ->
+                        navController.navigate("owner/shared-lottery/$lotteryId/accept")
                     }
                 )
                 loadFailed -> Text("Couldn't load campsites")
@@ -220,6 +265,34 @@ fun UtopiaNavApp() {
                     onBack = {
                         navController.popBackStack()
                     }
+                )
+            }
+
+            // Shared lotteries with other owners (US 02.04.02)
+            composable("owner/shared-lottery/create") {
+                HostSharedLotteryScreen(
+                    onBack = { navController.popBackStack() },
+                    // go straight to inviting owners; Back from there returns to the listings
+                    onCreated = { lotteryId ->
+                        navController.navigate("owner/shared-lottery/$lotteryId/invite") {
+                            popUpTo("owner/shared-lottery/create") { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable("owner/shared-lottery/{lotteryId}/invite") { entry ->
+                InviteOwnersScreen(
+                    lotteryId = entry.arguments?.getString("lotteryId").orEmpty(),
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable("owner/shared-lottery/{lotteryId}/accept") { entry ->
+                AcceptInviteScreen(
+                    lotteryId = entry.arguments?.getString("lotteryId").orEmpty(),
+                    onBack = { navController.popBackStack() },
+                    onDone = { navController.popBackStack() }
                 )
             }
 
@@ -258,9 +331,17 @@ fun UtopiaNavApp() {
                     }
                 }
 
+                // In a shared lottery only the host can edit or invite (US 02.04.02)
+                val myUid = FirebaseAuth.getInstance().currentUser?.uid
+                val isHost = campsite?.let { !it.isSharedLottery() || it.ownerId == myUid } ?: false
+
                 when {
                     campsite != null -> CampsiteScreens(
                         campsite = campsite!!,
+                        canEdit = isHost,
+                        onInviteOwners = if (campsite!!.isSharedLottery() && isHost) {
+                            { navController.navigate("owner/shared-lottery/${campsite!!.id}/invite") }
+                        } else null,
 
                         onBack = {
                             navController.popBackStack()
@@ -367,23 +448,41 @@ fun UtopiaNavApp() {
             // Composable route for the user profile
             composable("user/profile") {
                 var profileUser by remember { mutableStateOf<User?>(null) }
+                var profileOwner by remember { mutableStateOf<Owner?>(null) }
                 var loadFailed by remember { mutableStateOf(false) }
                 val uid = FirebaseAuth.getInstance().currentUser?.uid
 
-                LaunchedEffect(uid) {
-                    if (uid != null) {
-                        userRepository.getUser(
+                LaunchedEffect(uid, userRole) {
+                    when {
+                        uid == null -> loadFailed = true
+                        // owners live in the "owners" collection, not "users"
+                        userRole == "owner" -> ownerRepository.getOwner(
+                            ownerId = uid,
+                            onSuccess = { profileOwner = it },
+                            onFailure = { loadFailed = true }
+                        )
+                        else -> userRepository.getUser(
                             userId = uid,
                             onSuccess = { profileUser = it },
                             onFailure = { loadFailed = true }
                         )
-                    } else {
-                        loadFailed = true
                     }
                 }
 
                 val loaded = profileUser
+                val owner = profileOwner
                 when {
+                    owner != null -> UserProfileMeScreen(
+                        user = User(
+                            deviceID = owner.deviceID,
+                            firstName = owner.firstName,
+                            lastName = owner.lastName,
+                            email = owner.email,
+                            phone = owner.phone,
+                            photoUrl = owner.photoUrl,
+                            role = owner.role
+                        )
+                    )
                     loaded != null -> UserProfileScreen(
                         user = loaded,
                         saveUser = { updatedUser, onSuccess, onFailure -> userRepository.updateUser(updatedUser, onSuccess, onFailure) },
@@ -424,6 +523,9 @@ fun UtopiaNavApp() {
                 var campsite by remember(campsiteId) { mutableStateOf<Campsites?>(null) }
                 var loadError by remember(campsiteId) { mutableStateOf<String?>(null) }
                 var isLotteryWinner by remember(campsiteId) { mutableStateOf<Boolean?>(null) }
+                var isCombinedLottery by remember(campsiteId) { mutableStateOf<Boolean?>(null) }
+                // every campsite, so a shared lottery winner can see the campsites in it (US 02.04.02)
+                var allCampsites by remember(campsiteId) { mutableStateOf<List<Campsites>>(emptyList()) }
 
                 LaunchedEffect(campsiteId) {
                     if (campsiteId.isNullOrBlank()) {
@@ -432,6 +534,7 @@ fun UtopiaNavApp() {
                         CampsiteRepository().getCampsites(
                             onSuccess = { campsites ->
                                 val found = campsites.find { it.id == campsiteId }
+                                allCampsites = campsites
 
                                 if (found != null) {
                                     campsite = found
@@ -451,8 +554,16 @@ fun UtopiaNavApp() {
                         Text(loadError!!)
                     }
 
-                    campsite == null || isLotteryWinner == null -> {
+                    campsite == null || isLotteryWinner == null || isCombinedLottery == null -> {
                         CircularProgressIndicator()
+                    }
+
+                    // shared lotteries are also combined, but use the campsite-choice screen below
+                    isLotteryWinner == true && isCombinedLottery == true && !campsite!!.isSharedLottery() -> {
+                        MultipleLotteryWinnerScreen(
+                            lotteryId = campsiteId!!,
+                            onBack = { navController.popBackStack() }
+                        )
                     }
 
                     isLotteryWinner == true -> {
@@ -468,7 +579,15 @@ fun UtopiaNavApp() {
                             onBack = { navController.popBackStack() },
                             onDecline = {
                                 CampsiteRepository().declineLotteryOffer(campsite!!.id)
-                            }
+                            },
+                            // US 02.04.02: a shared lottery winner chooses which campsite to stay at
+                            campsiteOptions = SharedLotteryRules.availableChoices(campsite!!, allCampsites),
+                            onChooseCampsite = if (campsite!!.isSharedLottery()) {
+                                { chosenId -> SharedLotteryRepository().chooseCampsite(campsite!!.id, chosenId) }
+                            } else null,
+                            chosenCampsiteName = FirebaseAuth.getInstance().currentUser?.uid
+                                ?.let { campsite!!.winnerChoices[it] }
+                                ?.let { chosenId -> allCampsites.find { it.id == chosenId }?.name ?: "your campsite" }
                         )
                     }
 
@@ -489,6 +608,7 @@ fun UtopiaNavApp() {
                             .document(campsiteId)
                             .get()
                             .addOnSuccessListener { document ->
+                                isCombinedLottery = document.getBoolean("isCombinedLottery") == true
                                 val winners = document.get("lotteryWinnerList") as? List<*>
 
                                 isLotteryWinner = winners

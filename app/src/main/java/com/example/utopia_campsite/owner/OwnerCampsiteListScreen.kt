@@ -1,6 +1,7 @@
 package com.example.utopia_campsite.owner
 
 import android.util.Log
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.style.TextOverflow
 import java.text.SimpleDateFormat
@@ -93,7 +93,12 @@ fun determineCampsiteStatus(campsite: Campsites): String {
     val registrationEnd = dateFormat.parse(registrationDates[1].trim())
     val bookingStart = dateFormat.parse(bookingDates[0].trim())
     val bookingEnd = dateFormat.parse(bookingDates[1].trim())
-    val availableEndDate = dateFormat.parse(campsite.availableEndDate)
+    // Campsites made before available dates were saved have them empty, which can't be parsed
+    val availableEndDate = try {
+        dateFormat.parse(campsite.availableEndDate)
+    } catch (e: Exception) {
+        null
+    }
 
     if (registrationStart == null || registrationEnd == null ||
         bookingStart == null || bookingEnd == null) {
@@ -109,7 +114,7 @@ fun determineCampsiteStatus(campsite: Campsites): String {
         !today.after(bookingEnd)) {
         return "Booking Period"
     }
-    else if (today.after(availableEndDate)) {
+    else if (availableEndDate != null && today.after(availableEndDate)) {
         return "Not Active(Last active at: ${campsite.availableStartDate} to ${campsite.availableEndDate})"  //a campsite is in past reservations
     }
     else {
@@ -129,6 +134,8 @@ fun determineCampsiteStatus(campsite: Campsites): String {
  * @param onWaitListClick: callback function called when the view waitlist button is clicked
  * @param onViewUsersBookedClick : callback function called when the view users booked is clicked in past reservation tab campsites
  * @param onBookedSpotsClick: callback function called when the view booked spots button is clicked
+ * @param onHostSharedLotteryClick: callback function called when the host-with-other-owners button is clicked (US 02.04.02)
+ * @param onInviteClick: callback function called with a shared lottery's ID when one of the owner's invites is clicked (US 02.04.02)
  */
 @Composable
 fun OwnerCampsiteListScreen(
@@ -140,8 +147,23 @@ fun OwnerCampsiteListScreen(
     onBookedSpotsClick: (Campsites) -> Unit,
     onViewUsersBookedClick: (Campsites) -> Unit,
     onRegisterClick: () -> Unit,
-    onMultipleLotteryScreen: () -> Unit = {}
+    onMultipleLotteryScreen: () -> Unit = {},
+    onHostSharedLotteryClick: () -> Unit = {},
+    onInviteClick: (String) -> Unit = {}
 ) {
+    var invites by remember { mutableStateOf<List<Campsites>>(emptyList()) }
+    // shared lotteries other owners invited this owner to (US 02.04.02)
+    LaunchedEffect(owner.deviceID) {
+        if (owner.deviceID.isNotBlank()) {
+            SharedLotteryRepository().getInvitesFor(
+                ownerId = owner.deviceID,
+                onSuccess = { invites = it },
+                onFailure = { exception ->
+                    Log.e("OwnerCampsiteListScreen", "Error Loading Invites", exception)
+                }
+            )
+        }
+    }
     var campsites by remember { mutableStateOf<List<Campsites>>(emptyList()) }
     val repository = remember { CampsiteRepository() }
     var searchQuery by remember { mutableStateOf("") }
@@ -175,7 +197,7 @@ fun OwnerCampsiteListScreen(
 
         // Search Bar
         TextField(
-            modifier = modifier.fillMaxWidth().padding(top = 50.dp),
+            modifier = modifier.fillMaxWidth().padding(top = 16.dp),
             value = searchQuery,
             onValueChange = { searchQuery = it },
             placeholder = { Text("Search") },
@@ -225,9 +247,17 @@ fun OwnerCampsiteListScreen(
 
         Spacer(modifier = Modifier.padding(16.dp))
 
-        Button(onClick = onMultipleLotteryScreen) {
-            Text("Create shared lottery")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onMultipleLotteryScreen) {
+                Text("Create shared lottery")
+            }
+            Button(onClick = onHostSharedLotteryClick) {
+                Text("Host with other owners")
+            }
         }
+
+        // Invites from other owners to add a campsite to their shared lottery (US 02.04.02)
+        LotteryInvitesSection(invites = invites, onInviteClick = onInviteClick)
 
         // Active, Past, Cancelled Reservations
 
@@ -250,7 +280,9 @@ fun OwnerCampsiteListScreen(
         }
 
         // Campsite List
-        if (searchedCampsites.isEmpty()) {
+        if (selectedTab == 2) {
+            CampsiteCancelledReservationsScreen(owner = owner)
+        } else if (searchedCampsites.isEmpty()) {
             Box(
                 modifier = modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
@@ -324,17 +356,17 @@ fun OwnerCampsiteCard(
             .fillMaxWidth()
             .padding(vertical = 8.dp)
     ) {
-        TextButton(
-            onClick = onCampsiteClick,
-            contentPadding = PaddingValues(0.dp)
-        ) {
-            Text(
-                text = campsite.name,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
+        // Clickable Text instead of a TextButton, so short names line up on the left;
+        // the vertical padding keeps the 40dp height the TextButton had
+        Text(
+            text = campsite.name,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .clickable(onClick = onCampsiteClick)
+                .padding(vertical = 8.dp)
+        )
 
         Text(
             text = "Status: $status",

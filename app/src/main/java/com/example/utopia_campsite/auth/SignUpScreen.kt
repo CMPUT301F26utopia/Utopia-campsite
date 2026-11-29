@@ -187,6 +187,7 @@ fun SignUpScreen(
                 value = userFirstName,
                 onValueChange = { userFirstName = it},
                 label = { Text("First Name")},
+                modifier = Modifier.fillMaxWidth(),
                 singleLine = true
                 )
 
@@ -195,6 +196,7 @@ fun SignUpScreen(
                 value = userLastName,
                 onValueChange = { userLastName = it},
                 label = { Text("Last Name")},
+                modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
 
@@ -238,7 +240,7 @@ fun SignUpScreen(
             onExpandedChange = { expanded = !expanded },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(vertical = 16.dp) // vertical only, so it matches the text fields' width
         ) {
             // 4. The TextField that acts as the clickable trigger
             OutlinedTextField(
