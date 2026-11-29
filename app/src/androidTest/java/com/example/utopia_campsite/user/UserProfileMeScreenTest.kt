@@ -157,6 +157,11 @@ class UserProfileMeScreenTest {
         assertProfileShows("Dexter Morgan", "bayharbor@butcher.com", "123456789")
     }//end testClearProfilePictureThenCancelKeepsPhoto
 
-
-
+    @Test
+    fun appPolicyTest() {
+        composeTestRule.onNodeWithTag("appPolicyButton").performClick()
+        composeTestRule.onNodeWithText("Utopia", substring = true, ignoreCase = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("close").assertIsDisplayed()
+        composeTestRule.onNodeWithText("close").performClick()
+    }//end appPolicyTest
 }
