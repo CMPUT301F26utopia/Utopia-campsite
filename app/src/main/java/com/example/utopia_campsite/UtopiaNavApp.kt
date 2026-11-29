@@ -489,6 +489,8 @@ fun UtopiaNavApp() {
                             role = owner.role
                         )
                     )
+                    // admin switched to owner: show the owner-style profile, not reservations
+                    loaded != null && showOwnerNavigation -> UserProfileMeScreen(user = loaded)
                     loaded != null -> UserProfileScreen(
                         user = loaded,
                         saveUser = { updatedUser, onSuccess, onFailure -> userRepository.updateUser(updatedUser, onSuccess, onFailure) },
