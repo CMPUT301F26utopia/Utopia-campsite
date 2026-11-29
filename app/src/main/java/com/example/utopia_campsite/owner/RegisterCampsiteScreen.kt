@@ -261,7 +261,7 @@ fun RegisterCampsiteScreen(
                                     placeholder = "e.g lakeside",
                                     modifier = Modifier.weight(1f)
                                 )
-                                TextButton(onClick = { addTag() }) { Text("Add") }
+                                TextButton(onClick = { addTag() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Add") }
                             }
 
                         //flowrow and input chip create that "pill box" list of tags. flowrow ensures that all tags are displayed.
@@ -285,7 +285,7 @@ fun RegisterCampsiteScreen(
                                 tags.clear()
                                 tags.addAll(draftTags)
                                 showTags = false
-                            }
+                            }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
                             ) { Text("Done") }
                         }
                     }
@@ -348,8 +348,8 @@ fun RegisterCampsiteScreen(
                 onClick = { submit() },
         enabled = !submitting,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color(0xFF1FC8B4),
-            contentColor = Color.Black
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
         ),
         shape = RoundedCornerShape(50),
         modifier = Modifier.align(Alignment.CenterHorizontally)

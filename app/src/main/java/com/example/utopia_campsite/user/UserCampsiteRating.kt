@@ -69,7 +69,7 @@ fun UserCampsiteRating(
                         Icon(
                             imageVector = if (rating <= selectedRating) Icons.Filled.Star else Icons.Outlined.Star,
                             contentDescription = "$rating stars",
-                            tint = if (rating <= selectedRating) Color.Blue else Color.Gray, // Subject to change
+                            tint = if (rating <= selectedRating) MaterialTheme.colorScheme.primary else Color.Gray, // Subject to change
                             modifier = modifier
                                 .weight(1f)
                                 .clickable{

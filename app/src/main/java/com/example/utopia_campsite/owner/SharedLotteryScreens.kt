@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -107,7 +108,7 @@ fun HostSharedLotteryContent(
     var saving by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = onBack, enabled = !saving) { Text("Back") }
+        TextButton(onClick = onBack, enabled = !saving, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Back") }
         Text("Host a lottery with other owners", style = MaterialTheme.typography.headlineSmall)
         Text("Pick at least one of your campsites. You can invite other owners after it is created. " +
                 "Their campsites must have the same booking period and maximum occupants.")
@@ -215,7 +216,7 @@ fun InviteOwnersContent(
     var message by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = onBack) { Text("Back") }
+        TextButton(onClick = onBack, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Back") }
         Text("Invite owners", style = MaterialTheme.typography.headlineSmall)
         lottery?.let { Text("${it.name}\nBooking: ${it.bookingDate.replace("-", " - ")}\nCapacity: ${it.maximumOccupants}") }
         OutlinedTextField(
@@ -400,7 +401,7 @@ fun AcceptInviteContent(
     val finished: (String?) -> Unit = { error -> saving = false; message = error }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = onBack, enabled = !saving) { Text("Back") }
+        TextButton(onClick = onBack, enabled = !saving, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Back") }
         Text("Lottery invitation", style = MaterialTheme.typography.headlineSmall)
         (loadError ?: message)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
@@ -442,7 +443,7 @@ fun AcceptInviteContent(
                 saving = true
                 message = null
                 onDecline(finished)
-            }) { Text("Decline invite") }
+            }, colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Decline invite") }
         }
     }
 } //end AcceptInviteContent
