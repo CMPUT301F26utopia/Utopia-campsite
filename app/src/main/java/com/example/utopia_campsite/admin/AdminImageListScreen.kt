@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -68,8 +67,8 @@ fun AdminImageCard(
             Button(
                 onClick = onDelete,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Black,
-                    contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -142,7 +141,7 @@ fun AdminImageScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(errorMessage!!, color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { load() }) { Text("Retry") }
+                TextButton(onClick = { load() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Retry") }
             }
 
             images.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

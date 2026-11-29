@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -18,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Gray rounded text field with a placeholder.
+ * Pale orange rounded text field with a placeholder.
  *
  * @param value: the current text
  * @param onChange: called with the new text when the user types
@@ -38,7 +39,7 @@ fun InputField(
     isError: Boolean = false,
     singleLine: Boolean = true,
 ){
-    val bg = Color(0xFFF1F1F1)
+    val bg = MaterialTheme.colorScheme.surfaceContainerHighest
     TextField(
         value =value,
         onValueChange = onChange,
@@ -61,7 +62,7 @@ fun InputField(
 }
 
 /**
- * Black rounded button with small white text.
+ * Orange rounded button with small black text.
  *
  * @param text: the label shown on the button
  * @param onClick: called when the button is tapped
@@ -77,8 +78,8 @@ fun BlackButton(
         onClick = onClick,
         modifier = modifier,
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Black,
-            contentColor = Color.White
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
         ),
         shape = RoundedCornerShape(8.dp),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
