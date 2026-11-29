@@ -38,6 +38,7 @@ import com.example.utopia_campsite.user.UserCampsiteFilterViewModel
 import com.example.utopia_campsite.user.UserCampsiteListScreen
 import com.example.utopia_campsite.user.UserFilterScreen
 import com.example.utopia_campsite.user.UserFilterResultScreen
+import com.example.utopia_campsite.user.UserProfileMeScreen
 import com.example.utopia_campsite.user.UserProfileScreen
 import com.example.utopia_campsite.user.UserNotificationsScreen
 import com.example.utopia_campsite.user.UserRepository
@@ -447,23 +448,41 @@ fun UtopiaNavApp() {
             // Composable route for the user profile
             composable("user/profile") {
                 var profileUser by remember { mutableStateOf<User?>(null) }
+                var profileOwner by remember { mutableStateOf<Owner?>(null) }
                 var loadFailed by remember { mutableStateOf(false) }
                 val uid = FirebaseAuth.getInstance().currentUser?.uid
 
-                LaunchedEffect(uid) {
-                    if (uid != null) {
-                        userRepository.getUser(
+                LaunchedEffect(uid, userRole) {
+                    when {
+                        uid == null -> loadFailed = true
+                        // owners live in the "owners" collection, not "users"
+                        userRole == "owner" -> ownerRepository.getOwner(
+                            ownerId = uid,
+                            onSuccess = { profileOwner = it },
+                            onFailure = { loadFailed = true }
+                        )
+                        else -> userRepository.getUser(
                             userId = uid,
                             onSuccess = { profileUser = it },
                             onFailure = { loadFailed = true }
                         )
-                    } else {
-                        loadFailed = true
                     }
                 }
 
                 val loaded = profileUser
+                val owner = profileOwner
                 when {
+                    owner != null -> UserProfileMeScreen(
+                        user = User(
+                            deviceID = owner.deviceID,
+                            firstName = owner.firstName,
+                            lastName = owner.lastName,
+                            email = owner.email,
+                            phone = owner.phone,
+                            photoUrl = owner.photoUrl,
+                            role = owner.role
+                        )
+                    )
                     loaded != null -> UserProfileScreen(
                         user = loaded,
                         saveUser = { updatedUser, onSuccess, onFailure -> userRepository.updateUser(updatedUser, onSuccess, onFailure) },
