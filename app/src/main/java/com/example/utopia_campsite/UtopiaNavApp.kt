@@ -111,12 +111,7 @@ fun UtopiaNavApp() {
     val userRepository = remember { UserRepository() }
     val ownerRepository = remember { OwnerRepository() }
     val currentUser = FirebaseAuth.getInstance().currentUser
-// Keep the navigation graph's initial destination stable.
-// Later authentication changes use explicit navigation.
-    val startPage = rememberInitialDestination(
-        currentUser != null,
-        "role_loading"
-    )
+    val startPage = if (currentUser != null) "role_loading" else "welcome"
 
     LaunchedEffect(currentUser?.uid) {
         val uid = currentUser?.uid ?: return@LaunchedEffect
@@ -331,11 +326,12 @@ fun UtopiaNavApp() {
                     Toast.makeText(context, "Couldn't save: ${it.message}", Toast.LENGTH_SHORT).show()
                 }
                 val finishDeletion = {
-                    // Reset the role so the next account starts with a clean state.
+                    // Reset the role so the next account starts
+                    // with a clean navigation state.
                     userRole = "user"
                     activeMode = null
 
-                    // Clear the old navigation history and open Welcome.
+                    // Clear navigation history and return to Welcome.
                     navController.navigate("welcome") {
                         popUpTo(navController.graph.id) {
                             inclusive = true
@@ -352,8 +348,6 @@ fun UtopiaNavApp() {
                     } else {
                         account.delete().addOnCompleteListener { result ->
                             if (!result.isSuccessful) {
-                                // The profile was removed, but the Firebase Auth
-                                // account may still exist.
                                 Toast.makeText(
                                     context,
                                     "Profile deleted, but account deletion failed. Please contact support.",
