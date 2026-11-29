@@ -1,8 +1,11 @@
 package com.example.utopia_campsite
 
 import android.os.Build
+import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.LocalContext
+import com.example.utopia_campsite.user.UserUpdateProfileScreen
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -29,6 +32,7 @@ import com.example.utopia_campsite.admin.NotificationsLogScreen
 import com.example.utopia_campsite.auth.SignUpScreen
 import com.example.utopia_campsite.auth.WelcomeScreen
 import com.example.utopia_campsite.owner.CampsiteRepository
+import com.example.utopia_campsite.owner.toOwner
 import com.example.utopia_campsite.owner.CampsiteReservedUsersScreen
 import com.example.utopia_campsite.owner.Campsites
 import com.example.utopia_campsite.owner.Owner
@@ -200,15 +204,20 @@ fun UtopiaNavApp() {
             var loadFailed by remember { mutableStateOf(false) }
             val uid = FirebaseAuth.getInstance().currentUser?.uid
 
-            LaunchedEffect(uid) {
-                if (uid != null) {
-                    ownerRepository.getOwner(
+            LaunchedEffect(uid, userRole) {
+                when {
+                    uid == null -> loadFailed = true
+                    // admins have no "owners" doc; build an Owner from their "users" doc
+                    userRole == "admin" -> userRepository.getUser(
+                        userId = uid,
+                        onSuccess = { profileOwner = it.toOwner() },
+                        onFailure = { loadFailed = true }
+                    )
+                    else -> ownerRepository.getOwner(
                         ownerId = uid,
                         onSuccess = { profileOwner = it },
                         onFailure = { loadFailed = true }
                     )
-                } else {
-                    loadFailed = true
                 }
             }
 
@@ -475,30 +484,74 @@ fun UtopiaNavApp() {
                     }
                 }
 
+                var editingProfile by remember { mutableStateOf(false) }
+                val context = LocalContext.current
                 val loaded = profileUser
                 val owner = profileOwner
-                when {
-                    owner != null -> UserProfileMeScreen(
-                        user = User(
-                            deviceID = owner.deviceID,
-                            firstName = owner.firstName,
-                            lastName = owner.lastName,
-                            email = owner.email,
-                            phone = owner.phone,
-                            photoUrl = owner.photoUrl,
-                            role = owner.role
-                        )
+                // owners, and admins switched to owner, get the owner-style profile instead of reservations
+                val ownerProfile = owner?.let {
+                    User(
+                        deviceID = it.deviceID,
+                        firstName = it.firstName,
+                        lastName = it.lastName,
+                        email = it.email,
+                        phone = it.phone,
+                        photoUrl = it.photoUrl,
+                        notificationsEnabled = it.notificationsEnabled,
+                        role = it.role
                     )
+                } ?: loaded?.takeIf { showOwnerNavigation }
+                val onSaveFailed: (Exception) -> Unit = {
+                    Toast.makeText(context, "Couldn't save: ${it.message}", Toast.LENGTH_SHORT).show()
+                }
+                val onDeleted = {
+                    FirebaseAuth.getInstance().currentUser?.delete()
+                    // reset role state so the next account doesn't inherit this one's role or home screen
+                    userRole = "user"
+                    showUserNavigation = false
+                    showOwnerNavigation = false
+                    showAdminNavigation = false
+                    // fresh back stack so Back can't return to the deleted profile
+                    navController.navigate("welcome") { popUpTo(navController.graph.id) { inclusive = true } }
+                }
+                when {
+                    ownerProfile != null && editingProfile -> UserUpdateProfileScreen(
+                        user = ownerProfile,
+                        onSave = { updated ->
+                            if (owner != null) {
+                                val updatedOwner = owner.copy(
+                                    firstName = updated.firstName,
+                                    lastName = updated.lastName,
+                                    email = updated.email,
+                                    phone = updated.phone,
+                                    photoUrl = updated.photoUrl,
+                                    notificationsEnabled = updated.notificationsEnabled
+                                )
+                                ownerRepository.updateOwner(updatedOwner, { profileOwner = updatedOwner; editingProfile = false }, onSaveFailed)
+                            } else {
+                                // admin in owner mode: their profile lives in "users"
+                                userRepository.updateUser(updated, { profileUser = updated; editingProfile = false }, onSaveFailed)
+                            }
+                        },
+                        onCancel = { editingProfile = false },
+                        onDeleteProfile = {
+                            val onDeleteFailed: (Exception) -> Unit = {
+                                Toast.makeText(context, "Couldn't delete: ${it.message}", Toast.LENGTH_SHORT).show()
+                            }
+                            // admin in owner mode: build an Owner from their user profile so their campsites go too
+                            ownerRepository.deleteOwner(owner ?: Owner(deviceID = ownerProfile.deviceID), onDeleted, onDeleteFailed)
+                        }
+                    )
+                    ownerProfile != null -> UserProfileMeScreen(user = ownerProfile, onEditProfileClick = { editingProfile = true })
                     loaded != null -> UserProfileScreen(
                         user = loaded,
                         saveUser = { updatedUser, onSuccess, onFailure -> userRepository.updateUser(updatedUser, onSuccess, onFailure) },
                         deleteUser = { _, onFailure ->
-                            userRepository.deleteUser(
+                            // admins may have registered campsites in owner mode, so delete those too
+                            if (userRole == "admin") ownerRepository.deleteOwner(Owner(deviceID = loaded.deviceID), onDeleted, onFailure)
+                            else userRepository.deleteUser(
                                 userId = loaded.deviceID,
-                                onSuccess = {
-                                    FirebaseAuth.getInstance().currentUser?.delete()
-                                    navController.navigate("welcome")
-                                },
+                                onSuccess = onDeleted,
                                 onFailure =  onFailure
                             )
                         },

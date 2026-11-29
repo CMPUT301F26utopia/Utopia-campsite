@@ -143,7 +143,8 @@ fun createCombinedLottery(
         val owner = transaction.get(ownerRef)
         val first = transaction.get(firstRef)
         val second = transaction.get(secondRef)
-        require(owner.exists() && first.exists() && second.exists()) { "Owner or campsite not found." }
+        // admins in owner mode have no "owners" doc, so only the campsites must exist
+        require(first.exists() && second.exists()) { "Campsite not found." }
         require(first.getString("ownerId") == uid && second.getString("ownerId") == uid) {
             "Both campsites must belong to the signed-in owner."
         }
@@ -177,7 +178,8 @@ fun createCombinedLottery(
             "lotteryWaitlist" to emptyList<Any>(),
             "lotteryDrawn" to false
         ))
-        transaction.update(ownerRef, "postedCampsitesId", FieldValue.arrayUnion(lotteryRef.id))
+        // admins' lotteries are still found via ownerId
+        if (owner.exists()) transaction.update(ownerRef, "postedCampsitesId", FieldValue.arrayUnion(lotteryRef.id))
         lotteryRef.id
     }.addOnSuccessListener(onSuccess).addOnFailureListener(onFailure)
 }
