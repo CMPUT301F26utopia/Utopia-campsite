@@ -1,8 +1,8 @@
 # Utopia: Campsite Reservation System
 
-Utopia is an Android app for reserving campsites through a lottery. Campsite owners list a campsite with a registration period, a booking period and a number of winners. Campers (entrants) join the waitlist, and winners are drawn automatically once the registration period has ended. Admins keep the platform tidy by browsing and removing campsites, profiles and images.
+Utopia is an Android app for reserving campsites through a lottery. Campsite owners list a campsite with a registration period, a booking period and a number of winners. Campers (entrants) join the waitlist, and once the registration period has ended the winners are drawn automatically and the entrants on the waitlist are notified. Admins keep the platform tidy by removing campsites, profiles, images, ratings and reviews.
 
-The repository is called `Utopia-campsite`. It is the team project for **CMPUT 301 (Fall 2026) at the University of Alberta**, and this version is the **Project Part 3 prototype**.
+The repository is called `Utopia-campsite`. It is the team project for **CMPUT 301 (Fall 2026) at the University of Alberta**, and this version is the **Project Part 4 final version**.
 
 ## Team
 
@@ -20,13 +20,37 @@ GitHub usernames are also recorded in [doc/teams.txt](doc/teams.txt).
 
 ## Features
 
-- **Entrants (campers)** search and filter campsites, view campsite details, join or leave a campsite lottery, view their reservations and manage their profile.
-- **Campsite owners** register and update campsites, set the registration period, booking period and number of winners, and view the users booked at their campsites.
-- **Admins** browse and remove campsites, profiles and images.
-- There is no username or password: users are signed in anonymously with Firebase Authentication.
-- Lottery winners are drawn automatically for campsites whose registration period has ended (checked when the app starts).
+**Entrants (campers)**
 
-The [product backlog](doc/Product%20Backlog/Product%20Backlog%20-%20Project%20Part%203.md) lists every user story, marks the ones planned for Part 3 and gives the sprint each belongs to.
+- Search campsites by name, filter them by location, number of guests and dates, or scan a campsite's QR code to open it.
+- View a campsite's details (photo, location, description, tags, availability, rating and reviews), and rate and review campsites.
+- Join or leave a campsite's lottery waitlist after accepting the terms and conditions.
+- Get notifications for lottery results and for messages from campsite owners, and turn notifications off.
+- As a lottery winner, see the dates that can be reserved or decline the offer. In a shared lottery, choose which campsite to stay at.
+- View current, past and cancelled reservations, download them as CSV files, cancel a reservation and message the campsite's owner.
+- Edit the profile and profile picture, or delete the profile.
+
+**Campsite owners**
+
+- Register campsites with an image, tags, a registration period, a booking period, the number of winners and an optional waitlist capacity, and edit them later.
+- Update a campsite's lottery listing, view its waitlist, send notifications to everyone on it, and see all the notifications they have sent.
+- See active, past and cancelled reservations, view the users booked at a campsite, cancel a booking and message booked users.
+- Put two of their campsites in one lottery, or host a shared lottery with other owners and invite them to it.
+
+**Admins**
+
+- Browse, search and filter campsites, and remove a campsite or its image.
+- Browse uploaded images and remove them.
+- Browse all profiles and remove profiles, including campsite owners who violate app policy.
+- Remove campsite ratings and reviews that violate app policy.
+- Switch to the entrant or owner view.
+
+**How it works**
+
+- There is no username or password: users are signed in anonymously with Firebase Authentication when they sign up as an entrant or an owner.
+- Lottery winners are drawn automatically for campsites whose registration period has ended (checked when the app starts), and the entrants on the waitlist are notified whether they won.
+
+The [product backlog](doc/Product%20Backlog/) lists every user story and the sprint each belongs to.
 
 ## Tech stack
 
@@ -34,16 +58,17 @@ The [product backlog](doc/Product%20Backlog/Product%20Backlog%20-%20Project%20Pa
 | --- | --- |
 | Language | Kotlin 2.4.10 |
 | UI | Jetpack Compose with Material 3, Navigation Compose |
-| Backend | Firebase: Cloud Firestore (collections `users` and `campsites`) and Firebase Authentication |
+| Backend | Firebase: Cloud Firestore (collections `users`, `owners`, `campsites`, `notifications` and `conversations`) and Firebase Authentication (anonymous sign-in) |
 | Images | Coil 3 |
+| QR codes | QR Kit |
 | Build | Gradle (Kotlin DSL), Android Gradle Plugin 9.4.1 |
 | Targets | Android 7.0 (API 24) and newer; compile and target SDK 37 |
-| Tests | JUnit 4 for unit tests; Compose UI tests and Espresso for instrumented tests |
+| Tests | JUnit 4 for unit tests; Compose UI tests, Espresso and UiAutomator for instrumented tests |
 | CI | GitHub Actions ([android.yml](.github/workflows/android.yml)) |
 
 ## Getting started
 
-You need Android Studio (a version that supports Android Gradle Plugin 9.4.1) with JDK 17, and the Firebase configuration file of the team's project.
+You need Android Studio (a version that supports Android Gradle Plugin 9.4.1) and the Firebase configuration file of the team's project. Gradle runs on JDK 25 (set in [gradle/gradle-daemon-jvm.properties](gradle/gradle-daemon-jvm.properties)); the JDK bundled with Android Studio works.
 
 1. Clone the repository:
 
@@ -73,11 +98,12 @@ KDoc comments for the model classes and their public methods are in the source f
 ```text
 app/src/main/java/com/example/utopia_campsite/
 ├── MainActivity.kt, UtopiaNavApp.kt   entry point and navigation
-├── auth/    welcome and sign-up screens
-├── user/    entrant screens, User and Reservation models, UserRepository
-├── owner/   owner screens, Campsites and Owner models, CampsiteRepository, lottery draw
-├── admin/   admin screens for browsing and removing campsites, profiles and images
-└── ui/      shared components and theme
+├── auth/       welcome and sign-up screens
+├── user/       entrant screens, User and Reservation models, UserRepository
+├── owner/      owner screens, Campsites and Owner models, CampsiteRepository, lottery draw, shared lotteries, notifications
+├── messaging/  chat between campsite owners and entrants
+├── admin/      admin screens for campsites, profiles, images, ratings and reviews
+└── ui/         shared components and theme
 app/src/test/          unit tests
 app/src/androidTest/   instrumented (UI) tests
 doc/                   project documents (see below)
@@ -93,7 +119,7 @@ doc/                   project documents (see below)
 | UI mockups | [doc/UI Mockup](doc/UI%20Mockup/) |
 | Storyboards | [doc/storyboards](doc/storyboards/) |
 
-The same documents are shown on the [team wiki](https://github.com/CMPUT301F26utopia/Utopia-campsite/wiki).
+The team [wiki](https://github.com/CMPUT301F26utopia/Utopia-campsite/wiki) also shows these documents for Parts 2 and 3.
 
 ## Contributing
 
@@ -101,7 +127,7 @@ Work is done on branches and merged into `main` through pull requests.
 
 ## Third-party libraries
 
-Firebase (Cloud Firestore, Authentication, FirebaseUI Auth), Jetpack Compose and Material 3, Navigation Compose, Coil 3 and Google Play Services Base. For testing: JUnit, Espresso and Compose UI Test. The exact versions are in [app/build.gradle.kts](app/build.gradle.kts) and [gradle/libs.versions.toml](gradle/libs.versions.toml).
+Firebase (Cloud Firestore, Authentication, Cloud Messaging, Cloud Functions and FirebaseUI Auth), Jetpack Compose with Material 3 and Material Icons Extended, Navigation Compose, Coil 3 with its OkHttp network module, QR Kit (`network.chaintech:qr-kit`) and Google Play Services Base. For testing: JUnit, Espresso, Compose UI Test, UiAutomator and AndroidX Test Rules. The exact versions are in [app/build.gradle.kts](app/build.gradle.kts) and [gradle/libs.versions.toml](gradle/libs.versions.toml).
 
 ## License
 
