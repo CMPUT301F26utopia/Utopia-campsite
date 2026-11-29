@@ -1,14 +1,18 @@
 package com.example.utopia_campsite
 
 import android.os.Build
+import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.LocalContext
+import com.example.utopia_campsite.user.UserUpdateProfileScreen
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -25,6 +29,7 @@ import androidx.navigation.toRoute
 import com.example.utopia_campsite.admin.AdminCampsiteDetailScreen
 import com.example.utopia_campsite.admin.AdminCampsiteListScreen
 import com.example.utopia_campsite.admin.AdminCampsiteReviewsScreen
+import com.example.utopia_campsite.admin.NotificationsLogScreen
 import com.example.utopia_campsite.admin.AdminCampsiteRatingsScreen
 import com.example.utopia_campsite.admin.AdminConversationListRoute
 import com.example.utopia_campsite.admin.AdminConversationRoute
@@ -33,6 +38,7 @@ import com.example.utopia_campsite.admin.AdminImageScreen
 import com.example.utopia_campsite.auth.SignUpScreen
 import com.example.utopia_campsite.auth.WelcomeScreen
 import com.example.utopia_campsite.owner.CampsiteRepository
+import com.example.utopia_campsite.owner.toOwner
 import com.example.utopia_campsite.owner.CampsiteReservedUsersScreen
 import com.example.utopia_campsite.owner.Campsites
 import com.example.utopia_campsite.owner.Owner
@@ -44,6 +50,7 @@ import com.example.utopia_campsite.user.UserCampsiteFilterViewModel
 import com.example.utopia_campsite.user.UserCampsiteListScreen
 import com.example.utopia_campsite.user.UserFilterScreen
 import com.example.utopia_campsite.user.UserFilterResultScreen
+import com.example.utopia_campsite.user.UserProfileMeScreen
 import com.example.utopia_campsite.user.UserProfileScreen
 import com.example.utopia_campsite.user.UserNotificationsScreen
 import com.example.utopia_campsite.user.UserRepository
@@ -62,6 +69,8 @@ import com.example.utopia_campsite.owner.MultipleLotteryScreen
 import com.example.utopia_campsite.owner.AcceptInviteScreen
 import com.example.utopia_campsite.owner.HostSharedLotteryScreen
 import com.example.utopia_campsite.owner.InviteOwnersScreen
+import com.example.utopia_campsite.owner.Notification
+import com.example.utopia_campsite.owner.NotificationRepository
 import com.example.utopia_campsite.owner.SharedLotteryRepository
 import com.example.utopia_campsite.owner.SharedLotteryRules
 import com.example.utopia_campsite.owner.isSharedLottery
@@ -95,7 +104,8 @@ fun UtopiaNavApp() {
     // Observing the current Screen
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val notificationsScreenRoute = "user/notifications"
+    //change the route to the admin which shows all notifications created by owner to a user
+    val notificationsScreenRoute = if (showAdminNavigation) "admin/allnotifications" else "user/notifications"
     val showBottomNavigationBar = currentRoute == homeScreenRoute || currentRoute == profileScreenRoute || currentRoute == notificationsScreenRoute
 
 
@@ -125,6 +135,7 @@ fun UtopiaNavApp() {
                     navController = navController,
                     homeScreenRoute = homeScreenRoute,
                     profileScreenRoute = profileScreenRoute,
+                    //change the route to the admin which shows all notifications created by owner to a user
                     notificationsScreenRoute = notificationsScreenRoute,
                     onSwitchRole = if (userRole == "admin") { newRole ->
                         showUserNavigation = newRole == "user"
@@ -199,15 +210,20 @@ fun UtopiaNavApp() {
             var loadFailed by remember { mutableStateOf(false) }
             val uid = FirebaseAuth.getInstance().currentUser?.uid
 
-            LaunchedEffect(uid) {
-                if (uid != null) {
-                    ownerRepository.getOwner(
+            LaunchedEffect(uid, userRole) {
+                when {
+                    uid == null -> loadFailed = true
+                    // admins have no "owners" doc; build an Owner from their "users" doc
+                    userRole == "admin" -> userRepository.getUser(
+                        userId = uid,
+                        onSuccess = { profileOwner = it.toOwner() },
+                        onFailure = { loadFailed = true }
+                    )
+                    else -> ownerRepository.getOwner(
                         ownerId = uid,
                         onSuccess = { profileOwner = it },
                         onFailure = { loadFailed = true }
                     )
-                } else {
-                    loadFailed = true
                 }
             }
 
@@ -453,33 +469,95 @@ fun UtopiaNavApp() {
             // Composable route for the user profile
             composable("user/profile") {
                 var profileUser by remember { mutableStateOf<User?>(null) }
+                var profileOwner by remember { mutableStateOf<Owner?>(null) }
                 var loadFailed by remember { mutableStateOf(false) }
                 val uid = FirebaseAuth.getInstance().currentUser?.uid
 
-                LaunchedEffect(uid) {
-                    if (uid != null) {
-                        userRepository.getUser(
+                LaunchedEffect(uid, userRole) {
+                    when {
+                        uid == null -> loadFailed = true
+                        // owners live in the "owners" collection, not "users"
+                        userRole == "owner" -> ownerRepository.getOwner(
+                            ownerId = uid,
+                            onSuccess = { profileOwner = it },
+                            onFailure = { loadFailed = true }
+                        )
+                        else -> userRepository.getUser(
                             userId = uid,
                             onSuccess = { profileUser = it },
                             onFailure = { loadFailed = true }
                         )
-                    } else {
-                        loadFailed = true
                     }
                 }
 
+                var editingProfile by remember { mutableStateOf(false) }
+                val context = LocalContext.current
                 val loaded = profileUser
+                val owner = profileOwner
+                // owners, and admins switched to owner, get the owner-style profile instead of reservations
+                val ownerProfile = owner?.let {
+                    User(
+                        deviceID = it.deviceID,
+                        firstName = it.firstName,
+                        lastName = it.lastName,
+                        email = it.email,
+                        phone = it.phone,
+                        photoUrl = it.photoUrl,
+                        notificationsEnabled = it.notificationsEnabled,
+                        role = it.role
+                    )
+                } ?: loaded?.takeIf { showOwnerNavigation }
+                val onSaveFailed: (Exception) -> Unit = {
+                    Toast.makeText(context, "Couldn't save: ${it.message}", Toast.LENGTH_SHORT).show()
+                }
+                val onDeleted = {
+                    FirebaseAuth.getInstance().currentUser?.delete()
+                    // reset role state so the next account doesn't inherit this one's role or home screen
+                    userRole = "user"
+                    showUserNavigation = false
+                    showOwnerNavigation = false
+                    showAdminNavigation = false
+                    // fresh back stack so Back can't return to the deleted profile
+                    navController.navigate("welcome") { popUpTo(navController.graph.id) { inclusive = true } }
+                }
                 when {
+                    ownerProfile != null && editingProfile -> UserUpdateProfileScreen(
+                        user = ownerProfile,
+                        onSave = { updated ->
+                            if (owner != null) {
+                                val updatedOwner = owner.copy(
+                                    firstName = updated.firstName,
+                                    lastName = updated.lastName,
+                                    email = updated.email,
+                                    phone = updated.phone,
+                                    photoUrl = updated.photoUrl,
+                                    notificationsEnabled = updated.notificationsEnabled
+                                )
+                                ownerRepository.updateOwner(updatedOwner, { profileOwner = updatedOwner; editingProfile = false }, onSaveFailed)
+                            } else {
+                                // admin in owner mode: their profile lives in "users"
+                                userRepository.updateUser(updated, { profileUser = updated; editingProfile = false }, onSaveFailed)
+                            }
+                        },
+                        onCancel = { editingProfile = false },
+                        onDeleteProfile = {
+                            val onDeleteFailed: (Exception) -> Unit = {
+                                Toast.makeText(context, "Couldn't delete: ${it.message}", Toast.LENGTH_SHORT).show()
+                            }
+                            // admin in owner mode: build an Owner from their user profile so their campsites go too
+                            ownerRepository.deleteOwner(owner ?: Owner(deviceID = ownerProfile.deviceID), onDeleted, onDeleteFailed)
+                        }
+                    )
+                    ownerProfile != null -> UserProfileMeScreen(user = ownerProfile, onEditProfileClick = { editingProfile = true })
                     loaded != null -> UserProfileScreen(
                         user = loaded,
                         saveUser = { updatedUser, onSuccess, onFailure -> userRepository.updateUser(updatedUser, onSuccess, onFailure) },
                         deleteUser = { _, onFailure ->
-                            userRepository.deleteUser(
+                            // admins may have registered campsites in owner mode, so delete those too
+                            if (userRole == "admin") ownerRepository.deleteOwner(Owner(deviceID = loaded.deviceID), onDeleted, onFailure)
+                            else userRepository.deleteUser(
                                 userId = loaded.deviceID,
-                                onSuccess = {
-                                    FirebaseAuth.getInstance().currentUser?.delete()
-                                    navController.navigate("welcome")
-                                },
+                                onSuccess = onDeleted,
                                 onFailure =  onFailure
                             )
                         },
@@ -490,7 +568,7 @@ fun UtopiaNavApp() {
                 }
             }
 
-            // Composable route for the user's notifications
+            // Composable route for the user's notifications screen
             composable("user/notifications") {
                 val uid = FirebaseAuth.getInstance().currentUser?.uid
 
@@ -747,7 +825,6 @@ fun UtopiaNavApp() {
                     else -> CircularProgressIndicator()
                 }
             }
-
             composable("admin/campsite/{campsiteId}/ratings") { backStackEntry ->
                 val campsiteId = backStackEntry.arguments?.getString("campsiteId")
                 var campsite by remember { mutableStateOf<Campsites?>(null) }
@@ -769,7 +846,42 @@ fun UtopiaNavApp() {
                 }
             }
 
-        }
-    }
+            //composable route of viewing all notifications of owners and users made for admin log
+            composable("admin/allnotifications") {
+                val ownersList = remember { mutableStateListOf<Owner>() }
+                val usersList = remember { mutableStateListOf<User>() }
+                val notificationsList = remember { mutableStateListOf<Notification>() }
 
-}
+                LaunchedEffect(Unit) {
+                    UserRepository().getUsers(
+                        onSuccess = { userList ->
+                            usersList.clear()
+                            usersList.addAll(userList)
+                        },
+                        onFailure = {}
+                    )
+
+                    OwnerRepository().getOwners(
+                        onSuccess = { ownerList ->
+                            ownersList.clear()
+                            ownersList.addAll(ownerList)
+                        },
+                        onFailure = {}
+                    )
+
+                    NotificationRepository().getNotifications(
+                        onSuccess = { notificationList ->
+                            notificationsList.clear()
+                            notificationsList.addAll(notificationList)
+                        },
+                        onFailure = {}
+                    )
+
+                }//end launched effect
+
+                NotificationsLogScreen(notificationsList, usersList, ownersList)
+            } //end composable
+
+        } //end NavHost
+    } //end Scaffold
+} //end UtopiaNavApp

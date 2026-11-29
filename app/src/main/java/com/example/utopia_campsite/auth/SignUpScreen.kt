@@ -65,7 +65,7 @@ fun createUser(
     onSuccess: () -> Unit = {},
     onError: (String) -> Unit = {}
 ) {
-    val user = hashMapOf("firstName" to firstName, "lastName" to lastName, "email" to email, "phone" to phone, "role" to role)
+    val user = hashMapOf("firstName" to firstName, "lastName" to lastName, "email" to email, "phone" to phone, "role" to role, "notificationsEnabled" to true)
 
     if (role == "user") {
         db.collection("users").document(uid).set(user, SetOptions.merge())

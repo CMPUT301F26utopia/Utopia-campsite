@@ -168,7 +168,6 @@ class SharedLotteryRepository {
             // all reads happen before any writes in a transaction
             val owner = transaction.get(ownerRef)
             val campsites = ids.map { toRulesCampsite(transaction.get(db.collection("campsites").document(it))) }
-            require(owner.exists()) { "Owner not found." }
             require(campsites.all { it.ownerId == uid }) { "Every campsite must be yours." }
             require(campsites.none { it.isSharedLottery() }) { "Choose campsites, not another shared lottery." }
 
@@ -202,7 +201,8 @@ class SharedLotteryRepository {
                 "invitedOwnerIds" to emptyList<String>(),
                 "winnerChoices" to emptyMap<String, String>()
             ))
-            transaction.update(ownerRef, "postedCampsitesId", FieldValue.arrayUnion(lotteryRef.id))
+            // admins in owner mode have no "owners" doc; their lotteries are still found via ownerId
+            if (owner.exists()) transaction.update(ownerRef, "postedCampsitesId", FieldValue.arrayUnion(lotteryRef.id))
             lotteryRef.id
         }.addOnSuccessListener(onSuccess).addOnFailureListener(onFailure)
     } //end createSharedLottery
