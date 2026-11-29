@@ -517,19 +517,33 @@ fun UtopiaNavApp() {
                                 userRepository.updateUser(updated, { profileUser = updated; editingProfile = false }, onSaveFailed)
                             }
                         },
-                        onCancel = { editingProfile = false }
+                        onCancel = { editingProfile = false },
+                        onDeleteProfile = {
+                            val onDeleted = {
+                                FirebaseAuth.getInstance().currentUser?.delete()
+                                navController.navigate("welcome")
+                            }
+                            val onDeleteFailed: (Exception) -> Unit = {
+                                Toast.makeText(context, "Couldn't delete: ${it.message}", Toast.LENGTH_SHORT).show()
+                            }
+                            // admin in owner mode: build an Owner from their user profile so their campsites go too
+                            ownerRepository.deleteOwner(owner ?: Owner(deviceID = ownerProfile.deviceID), onDeleted, onDeleteFailed)
+                        }
                     )
                     ownerProfile != null -> UserProfileMeScreen(user = ownerProfile, onEditProfileClick = { editingProfile = true })
                     loaded != null -> UserProfileScreen(
                         user = loaded,
                         saveUser = { updatedUser, onSuccess, onFailure -> userRepository.updateUser(updatedUser, onSuccess, onFailure) },
                         deleteUser = { _, onFailure ->
-                            userRepository.deleteUser(
+                            val onDeleted = {
+                                FirebaseAuth.getInstance().currentUser?.delete()
+                                navController.navigate("welcome")
+                            }
+                            // admins may have registered campsites in owner mode, so delete those too
+                            if (userRole == "admin") ownerRepository.deleteOwner(Owner(deviceID = loaded.deviceID), onDeleted, onFailure)
+                            else userRepository.deleteUser(
                                 userId = loaded.deviceID,
-                                onSuccess = {
-                                    FirebaseAuth.getInstance().currentUser?.delete()
-                                    navController.navigate("welcome")
-                                },
+                                onSuccess = onDeleted,
                                 onFailure =  onFailure
                             )
                         },

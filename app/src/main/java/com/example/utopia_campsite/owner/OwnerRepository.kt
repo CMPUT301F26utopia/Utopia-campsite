@@ -4,9 +4,11 @@ package com.example.utopia_campsite.owner
 import com.example.utopia_campsite.user.Reservation
 import com.example.utopia_campsite.user.User
 import com.example.utopia_campsite.user.UserRepository
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.QuerySnapshot
 
 class OwnerRepository {
     private val db = FirebaseFirestore.getInstance()
@@ -65,6 +67,71 @@ class OwnerRepository {
             .addOnSuccessListener { onSuccess() }
             .addOnFailureListener { exception -> onFailure(exception) }
     }//end updateOwner
+
+    /**
+     * Deletes an owner's profile and every campsite they posted in the firebase
+     * Also removes those campsites' current and past reservations from every user (same as deleteCampsite)
+     * Also works for an admin deleting their profile in owner mode: their profile lives in "users",
+     * so they are also removed from every campsite's lottery waitlist and booked users (same as deleteUser)
+     * Everything happens in one batch, so either all of it is deleted or none of it is
+     *
+     * @param owner: the owner to delete (for an admin, an Owner built from their user profile)
+     * @param onSuccess: called once the owner and their campsites are deleted
+     * @param onFailure: called if anything fails, nothing is deleted in that case
+     */
+    fun deleteOwner(
+        owner: Owner,
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val userRef = db.collection("users").document(owner.deviceID)
+        CampsiteRepository().getOwnerCampsites(
+            owner = owner,
+            onSuccess = { campsites ->
+                val campsiteNames = campsites.map { it.name }.toSet()
+                val users = db.collection("users").get()
+                // campsites store users as document references, so search for the reference
+                val waitlisted = db.collection("campsites").whereArrayContains("lotteryWaitlist", userRef).get()
+                val booked = db.collection("campsites").whereArrayContains("usersBooked", userRef).get()
+                Tasks.whenAllSuccess<QuerySnapshot>(users, waitlisted, booked)
+                    .addOnSuccessListener { results ->
+                        // shortcut: one batch caps at 500 writes, split it if an owner ever has that many campsites + affected users
+                        val batch = db.batch()
+                        for (campsite in results[1].documents) {
+                            batch.update(campsite.reference, "lotteryWaitlist", FieldValue.arrayRemove(userRef))
+                        } //end for
+                        for (campsite in results[2].documents) {
+                            batch.update(campsite.reference, "usersBooked", FieldValue.arrayRemove(userRef))
+                        } //end for
+                        for (user in results[0].documents) {
+                            val updates = mutableMapOf<String, Any>()
+                            for (field in listOf("currentReservations", "pastReservations")) {
+                                val reservations = user.get(field) as? List<Map<String, Any?>> ?: emptyList()
+                                // matching by campsiteName, same as deleteCampsite
+                                val toRemove = reservations.filter { it["campsiteName"] in campsiteNames }
+                                if (toRemove.isNotEmpty()) {
+                                    updates[field] = FieldValue.arrayRemove(*toRemove.toTypedArray())
+                                } //end if
+                            } //end for
+                            if (updates.isNotEmpty()) {
+                                batch.update(user.reference, updates)
+                            } //end if
+                        } //end for
+                        for (campsite in campsites) {
+                            batch.delete(db.collection("campsites").document(campsite.id))
+                        } //end for
+                        // then the profile itself: owners live in "owners", admins in "users"; deleting the missing one is a no-op
+                        batch.delete(db.collection("owners").document(owner.deviceID))
+                        batch.delete(userRef)
+                        batch.commit()
+                            .addOnSuccessListener { onSuccess() }
+                            .addOnFailureListener { onFailure(it) }
+                    }
+                    .addOnFailureListener { onFailure(it) }
+            },
+            onFailure = onFailure
+        )
+    }//end deleteOwner
 
 
     /**
