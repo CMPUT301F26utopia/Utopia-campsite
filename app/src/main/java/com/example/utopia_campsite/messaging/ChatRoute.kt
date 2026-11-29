@@ -33,6 +33,7 @@ fun ChatRoute(
     myId: String,
     onBack: () -> Unit,
     readOnly: Boolean = false,
+    senderNames: Map<String, String> = emptyMap(),
     repository: MessageRepository = remember { MessageRepository() }
 ) {
     var sendError by remember { mutableStateOf<String?>(null) }
@@ -62,7 +63,8 @@ fun ChatRoute(
             )
         },
         onBack = onBack,
-        readOnly = readOnly
+        readOnly = readOnly,
+        senderNames = senderNames
 
     )
 } //end ChatRoute
