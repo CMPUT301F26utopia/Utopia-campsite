@@ -194,15 +194,21 @@ fun UtopiaNavApp() {
             var loadFailed by remember { mutableStateOf(false) }
             val uid = FirebaseAuth.getInstance().currentUser?.uid
 
-            LaunchedEffect(uid) {
-                if (uid != null) {
-                    ownerRepository.getOwner(
+            LaunchedEffect(uid, userRole) {
+                when {
+                    uid == null -> loadFailed = true
+                    // admins have no "owners" doc; build an Owner from their "users" doc
+                    userRole == "admin" -> userRepository.getUser(
+                        userId = uid,
+                        onSuccess = { u -> profileOwner = Owner(deviceID = u.deviceID, email = u.email,
+                            firstName = u.firstName, lastName = u.lastName, phone = u.phone, role = "admin") },
+                        onFailure = { loadFailed = true }
+                    )
+                    else -> ownerRepository.getOwner(
                         ownerId = uid,
                         onSuccess = { profileOwner = it },
                         onFailure = { loadFailed = true }
                     )
-                } else {
-                    loadFailed = true
                 }
             }
 
