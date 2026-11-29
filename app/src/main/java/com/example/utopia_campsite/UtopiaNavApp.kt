@@ -325,13 +325,41 @@ fun UtopiaNavApp() {
                 val onSaveFailed: (Exception) -> Unit = {
                     Toast.makeText(context, "Couldn't save: ${it.message}", Toast.LENGTH_SHORT).show()
                 }
-                val onDeleted = {
-                    FirebaseAuth.getInstance().currentUser?.delete()
-                    // reset role state so the next account doesn't inherit this one's role or home screen
+                val finishDeletion = {
+                    // Reset the role so the next account starts
+                    // with a clean navigation state.
                     userRole = "user"
                     activeMode = null
-                    // fresh back stack so Back can't return to the deleted profile
-                    navController.navigate("welcome") { popUpTo(navController.graph.id) { inclusive = true } }
+
+                    // Clear navigation history and return to Welcome.
+                    navController.navigate("welcome") {
+                        popUpTo(navController.graph.id) {
+                            inclusive = true
+                        }
+                    }
+                }
+
+                val onDeleted: () -> Unit = {
+                    val auth = FirebaseAuth.getInstance()
+                    val account = auth.currentUser
+
+                    if (account == null) {
+                        finishDeletion()
+                    } else {
+                        account.delete().addOnCompleteListener { result ->
+                            if (!result.isSuccessful) {
+                                Toast.makeText(
+                                    context,
+                                    "Profile deleted, but account deletion failed. Please contact support.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+
+                                auth.signOut()
+                            }
+
+                            finishDeletion()
+                        }
+                    }
                 }
                 when {
                     ownerProfile != null && editingProfile -> UserUpdateProfileScreen(
