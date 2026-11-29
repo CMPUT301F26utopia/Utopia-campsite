@@ -38,10 +38,24 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.CopyrightOverlay
+import org.osmdroid.tileprovider.tilesource.TileSourcePolicy
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 
 /** How far in the map starts; 15 shows the campsite and a few streets around it */
 private const val START_ZOOM = 15.0
 
+private val OSM_TILES = XYTileSource(
+    "OpenStreetMapStandard", 0, 19, 256, ".png",
+    arrayOf("https://tile.openstreetmap.org/"),
+    "© OpenStreetMap contributors",
+    TileSourcePolicy(
+        2,
+        TileSourcePolicy.FLAG_NO_BULK or
+                TileSourcePolicy.FLAG_NO_PREVENTIVE or
+                TileSourcePolicy.FLAG_USER_AGENT_MEANINGFUL
+    )
+)
 /**
 * Checks whether a campsite has a real location to show on the map
 * 0, 0 is the default when no address was entered, and values outside the valid range are bad data
@@ -103,7 +117,7 @@ private fun CampsiteMap(campsite: Campsites, modifier: Modifier = Modifier) {
     val mapView = remember(campsite.id){
         val point = GeoPoint(campsite.latitude, campsite.longitude)
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
+            setTileSource(OSM_TILES)
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.SHOW_AND_FADEOUT)
             controller.setZoom(START_ZOOM)
@@ -115,6 +129,7 @@ private fun CampsiteMap(campsite: Campsites, modifier: Modifier = Modifier) {
                 snippet= campsite.address
             }
             overlays.add(pin)
+            overlays.add(CopyrightOverlay(context)) // "© OpenStreetMap contributors", required by OSM
         }
     }
     DisposableEffect(lifecycleOwner,mapView) {
