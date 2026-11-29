@@ -61,8 +61,8 @@ fun UserProfileScreen(
     var errorFilterReservations by remember { mutableStateOf<String?>(null) }
 
     // Define your highlight colors once for buttons
-    val selectedContainer = Black
-    val selectedContent   = White
+    val selectedContainer = MaterialTheme.colorScheme.primary
+    val selectedContent   = MaterialTheme.colorScheme.onPrimary
     val unselectedContainer = White
     val unselectedContent   = Black
 

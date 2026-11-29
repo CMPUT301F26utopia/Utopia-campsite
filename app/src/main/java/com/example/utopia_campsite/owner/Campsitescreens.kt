@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -66,7 +67,7 @@ fun CampsiteScreens(
     var displayedCampsite by remember(campsite) { mutableStateOf(campsite) }
     if (editingLottery) {
         Column {
-            TextButton(onClick = { editingLottery = false }) {
+            TextButton(onClick = { editingLottery = false }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                 Text("Back")
             }
 
@@ -110,7 +111,7 @@ fun CampsiteScreens(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            TextButton(onClick = onBack) {
+            TextButton(onClick = onBack, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                 Text("Back")
             }
 
@@ -250,7 +251,8 @@ fun CampsiteScreens(
                     dismissButton = {
                         TextButton(
                             enabled = !sending,
-                            onClick = { showNotificationDialog = false }
+                            onClick = { showNotificationDialog = false },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
                         ) {
                             Text("Close")
                         }
@@ -382,7 +384,8 @@ private fun EditCampsiteScreen(
         // Cancel editing without submitting the changes.
         TextButton(
             enabled = !saving,
-            onClick = onCancel
+            onClick = onCancel,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
         ) {
             Text("Cancel")
         }

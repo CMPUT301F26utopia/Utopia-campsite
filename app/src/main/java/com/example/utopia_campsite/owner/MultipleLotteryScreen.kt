@@ -53,7 +53,7 @@ fun MultipleLotteryScreen(onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = onBack, enabled = !saving) { Text("Back") }
+        TextButton(onClick = onBack, enabled = !saving, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) { Text("Back") }
         Text("Create two-campsite lottery", style = MaterialTheme.typography.headlineSmall)
         Text("Select two campsites with matching booking dates and capacity.")
         if (campsites == null && message == null) CircularProgressIndicator()
