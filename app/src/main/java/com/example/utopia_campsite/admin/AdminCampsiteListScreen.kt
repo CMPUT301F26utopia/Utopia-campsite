@@ -35,6 +35,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.utopia_campsite.user.UserCampsiteFilterViewModel
 import com.example.utopia_campsite.user.util.CampsiteListContent
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Text
 
 
 /**
@@ -59,8 +61,19 @@ fun AdminCampsiteListScreen(
                 navController.navigate("admin/campsite/${campsite.id}")
             }
         )
+        ExtendedFloatingActionButton(
+            onClick = { navController.navigate("admin/conversations") },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+        ) {
+            Text("Messages")
+        }
 
-
+        ExtendedFloatingActionButton(
+            onClick = { navController.navigate("admin/images") },
+            modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)
+        ) {
+            Text("Images")
+        }
 
     }//end box
 

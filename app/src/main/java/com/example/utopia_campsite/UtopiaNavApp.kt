@@ -25,10 +25,16 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.navigation.toRoute
+
 import com.example.utopia_campsite.admin.AdminCampsiteDetailScreen
 import com.example.utopia_campsite.admin.AdminCampsiteListScreen
 import com.example.utopia_campsite.admin.AdminCampsiteReviewsScreen
 import com.example.utopia_campsite.admin.NotificationsLogScreen
+import com.example.utopia_campsite.admin.AdminCampsiteRatingsScreen
+import com.example.utopia_campsite.admin.AdminConversationListRoute
+import com.example.utopia_campsite.admin.AdminConversationRoute
+import com.example.utopia_campsite.admin.AdminImageScreen
+
 import com.example.utopia_campsite.auth.SignUpScreen
 import com.example.utopia_campsite.auth.WelcomeScreen
 import com.example.utopia_campsite.owner.CampsiteRepository
@@ -714,6 +720,7 @@ fun UtopiaNavApp() {
                                 myId = myId,
                                 onBack = { navController.popBackStack() },
                                 // read only once the entrant is no longer booked at the campsite
+                                readOnly = userId !in loaded.usersBooked
                             )
                         }
                     }
@@ -740,6 +747,35 @@ fun UtopiaNavApp() {
                 )
             }
 
+            composable("admin/images") {
+                if (userRole != "admin") {
+                    Text("Only admins can manage images")
+                } else {
+                    AdminImageScreen()
+                }
+            }
+            // Composable routes for admins reviewing conversations, read only
+            composable("admin/conversations") {
+                if (userRole != "admin") {
+                    Text("Only admins can review conversations")
+                } else {
+                    AdminConversationListRoute(
+                        onConversationClick = { navController.navigate("admin/conversation/${it.id}") },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+            }
+            composable("admin/conversation/{conversationId}") { backStackEntry ->
+                val conversationId = backStackEntry.arguments?.getString("conversationId")
+                when {
+                    userRole != "admin" -> Text("Only admins can review conversations")
+                    conversationId == null -> Text("Couldn't open the conversation")
+                    else -> AdminConversationRoute(
+                        conversationId = conversationId,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+            }
             composable("admin/filter/result") {
                 UserFilterResultScreen(
                     modifier = Modifier,
@@ -789,6 +825,26 @@ fun UtopiaNavApp() {
                     else -> CircularProgressIndicator()
                 }
             }
+            composable("admin/campsite/{campsiteId}/ratings") { backStackEntry ->
+                val campsiteId = backStackEntry.arguments?.getString("campsiteId")
+                var campsite by remember { mutableStateOf<Campsites?>(null) }
+                var loadFailed by remember { mutableStateOf(false) }
+                // loads fresh from the database each time this screen opens
+                LaunchedEffect(campsiteId) {
+                    CampsiteRepository().getCampsites(
+                        onSuccess = { campsites ->
+                            val found = campsites.find { it.id == campsiteId }
+                            if (found != null) campsite = found else loadFailed = true
+                        },
+                        onFailure = { loadFailed = true }
+                    )
+                }//end launchedeffect
+                when {
+                    campsite != null -> AdminCampsiteRatingsScreen(campsite = campsite!!, navController = navController)
+                    loadFailed -> Text("Couldn't load campsite")
+                    else -> CircularProgressIndicator()
+                }
+            }
 
             //composable route of viewing all notifications of owners and users made for admin log
             composable("admin/allnotifications") {
@@ -825,6 +881,7 @@ fun UtopiaNavApp() {
 
                 NotificationsLogScreen(notificationsList, usersList, ownersList)
             } //end composable
+
         } //end NavHost
     } //end Scaffold
 } //end UtopiaNavApp

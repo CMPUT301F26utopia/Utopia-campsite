@@ -129,4 +129,41 @@ class MessageRepository(private val db: FirebaseFirestore = FirebaseFirestore.ge
             .addOnSuccessListener { onSuccess() }
             .addOnFailureListener { onFailure(it) }
     }
+    /**
+     * Streams every conversation in the app, newest first, so admins can review them
+ *
+     * @return a flow of all conversations
+     */
+    fun observeAllConversations(): Flow<List<Conversation>> = callbackFlow {
+        val registration = db.collection("conversations")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                val conversations = snapshot?.documents?.map { toConversation(it) } ?: emptyList()
+                trySend(conversations.sortedByDescending { it.lastMessageAt })
+            }
+        awaitClose { registration.remove() }
+    } //end observeAllConversations
+
+    /**
+     * Loads one conversation once
+     *
+     * @param conversationId: the ID of the conversation (see conversationId)
+     * @param onSuccess: called with the conversation
+     * @param onFailure: called if it doesn't exist or loading fails
+     */
+    fun getConversation(
+        conversationId: String,
+        onSuccess: (Conversation) -> Unit,
+        onFailure: (Exception) -> Unit = {}
+    ) {
+        db.collection("conversations").document(conversationId).get()
+            .addOnSuccessListener { doc ->
+                if (doc.exists()) onSuccess(toConversation(doc))
+                else onFailure(NoSuchElementException("Conversation not found"))
+            }
+            .addOnFailureListener { onFailure(it) }
+    } //end getConversation
 }

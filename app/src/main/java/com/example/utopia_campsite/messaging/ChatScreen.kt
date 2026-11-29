@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -44,6 +45,8 @@ import java.util.Locale
  * @param messages: the messages to show, oldest first
  * @param onSend: called with the cleaned text when the send button is pressed
  * @param onBack: called when the back arrow is pressed
+ * @param readOnly: true hides the message box, e.g. after the reservation ended
+ * @param senderNames: optional label shown above each message, keyed by sender uid, e.g. for admins
  * @param modifier: modifier for the screen
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,6 +57,8 @@ fun ChatScreen(
     messages: List<Message>,
     onSend:(String)->Unit,
     onBack:()-> Unit,
+    readOnly: Boolean = false,
+    senderNames: Map<String, String> = emptyMap(),
     modifier:Modifier= Modifier
 ){
 
@@ -73,31 +78,39 @@ fun ChatScreen(
             )
         },
         bottomBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .imePadding()
-                    .padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    placeholder = { Text("Message") },
-                    modifier = Modifier.weight(1f),
-                    maxLines = 4
+            if (readOnly) {
+                Text(
+                    text = "This conversation is read only",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.fillMaxWidth().padding(16.dp)
                 )
-                IconButton(
-                    onClick = {
-                        val cleaned = MessageValidation.clean(draft)
-                        if (cleaned != null) {
-                            onSend(cleaned)
-                            draft = ""
-                        }
-                    },
-                    enabled = MessageValidation.clean(draft) != null
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .imePadding()
+                        .padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        placeholder = { Text("Message") },
+                        modifier = Modifier.weight(1f),
+                        maxLines = 4
+                    )
+                    IconButton(
+                        onClick = {
+                            val cleaned = MessageValidation.clean(draft)
+                            if (cleaned != null) {
+                                onSend(cleaned)
+                                draft = ""
+                            }
+                        },
+                        enabled = MessageValidation.clean(draft) != null
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+                    }
                 }
             }
         }
@@ -105,8 +118,7 @@ fun ChatScreen(
         innerPadding ->
         if(messages.isEmpty()){
             Text(
-                text = "No messages yet. Say hello!",
-                modifier = Modifier
+                text = if (readOnly) "No messages in this conversation." else "No messages yet. Say hello!",                modifier = Modifier
                     .padding(innerPadding)
                     .padding(16.dp)
             )
@@ -117,8 +129,11 @@ fun ChatScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(messages, key = {it.id}){ message->
-                    MessageBubble(message=message, isMine = message.senderId ==myId)
-                }
+                    MessageBubble(
+                        message = message,
+                        isMine = message.senderId == myId,
+                        senderName = senderNames[message.senderId]
+                    )                }
             }
         }
     }
@@ -132,7 +147,7 @@ fun ChatScreen(
  * @param isMine: true if the person looking at the screen sent it
  */
 @Composable
-private fun MessageBubble(message: Message, isMine: Boolean, ) {
+private fun MessageBubble(message: Message, isMine: Boolean, senderName: String? = null) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start
@@ -144,6 +159,9 @@ private fun MessageBubble(message: Message, isMine: Boolean, ) {
             modifier = Modifier.widthIn(max = 280.dp)
         ){
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)){
+                senderName?.let {
+                    Text(text = it, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                }
                 Text(text = message.text)
                 message.sentAt?.let {
                     Text(
