@@ -113,7 +113,12 @@ fun UtopiaNavApp() {
     val userRepository = remember { UserRepository() }
     val ownerRepository = remember { OwnerRepository() }
     val currentUser = FirebaseAuth.getInstance().currentUser
-    val startPage = if (currentUser != null) homeScreenRoute else "welcome"
+// Keep the navigation graph's initial destination stable.
+// Later authentication changes use explicit navigation.
+    val startPage = rememberInitialDestination(
+        currentUser != null,
+        homeScreenRoute
+    )
 
     LaunchedEffect(currentUser?.uid) {
         currentUser?.uid?.let { uid ->
@@ -510,15 +515,44 @@ fun UtopiaNavApp() {
                 val onSaveFailed: (Exception) -> Unit = {
                     Toast.makeText(context, "Couldn't save: ${it.message}", Toast.LENGTH_SHORT).show()
                 }
-                val onDeleted = {
-                    FirebaseAuth.getInstance().currentUser?.delete()
-                    // reset role state so the next account doesn't inherit this one's role or home screen
+                val finishDeletion = {
+                    // Reset the role so the next account starts with a clean state.
                     userRole = "user"
                     showUserNavigation = false
                     showOwnerNavigation = false
                     showAdminNavigation = false
-                    // fresh back stack so Back can't return to the deleted profile
-                    navController.navigate("welcome") { popUpTo(navController.graph.id) { inclusive = true } }
+
+                    // Clear the old navigation history and open Welcome.
+                    navController.navigate("welcome") {
+                        popUpTo(navController.graph.id) {
+                            inclusive = true
+                        }
+                    }
+                }
+
+                val onDeleted: () -> Unit = {
+                    val auth = FirebaseAuth.getInstance()
+                    val account = auth.currentUser
+
+                    if (account == null) {
+                        finishDeletion()
+                    } else {
+                        account.delete().addOnCompleteListener { result ->
+                            if (!result.isSuccessful) {
+                                // The profile was removed, but the Firebase Auth
+                                // account may still exist.
+                                Toast.makeText(
+                                    context,
+                                    "Profile deleted, but account deletion failed. Please contact support.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+
+                                auth.signOut()
+                            }
+
+                            finishDeletion()
+                        }
+                    }
                 }
                 when {
                     ownerProfile != null && editingProfile -> UserUpdateProfileScreen(
