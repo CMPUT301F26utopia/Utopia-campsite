@@ -18,13 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
-import androidx.navigation.toRoute
 
 import com.example.utopia_campsite.admin.AdminCampsiteDetailScreen
 import com.example.utopia_campsite.admin.AdminCampsiteListScreen
@@ -63,7 +60,6 @@ import com.example.utopia_campsite.owner.CampsiteWaitlistScreen
 import com.example.utopia_campsite.owner.RegisterCampsiteScreen
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.pipeline.Expression.Companion.type
 import com.example.utopia_campsite.user.LotteryWinnerScreen
 import com.example.utopia_campsite.owner.MultipleLotteryScreen
 import com.example.utopia_campsite.owner.AcceptInviteScreen
@@ -84,9 +80,11 @@ import com.example.utopia_campsite.user.MultipleLotteryWinnerScreen
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun UtopiaNavApp() {
-    var showUserNavigation by remember { mutableStateOf(false) }
-    var showOwnerNavigation by remember { mutableStateOf(false) }
-    var showAdminNavigation by remember { mutableStateOf(false) }
+    var activeMode by remember { mutableStateOf<String?>(null) }
+
+    val showUserNavigation = activeMode == "user"
+    val showOwnerNavigation = activeMode == "owner"
+    val showAdminNavigation = activeMode == "admin"
 
     // Tracks the authenticated user's role for admin switching
     var userRole by remember { mutableStateOf("user") }
@@ -113,19 +111,49 @@ fun UtopiaNavApp() {
     val userRepository = remember { UserRepository() }
     val ownerRepository = remember { OwnerRepository() }
     val currentUser = FirebaseAuth.getInstance().currentUser
-    val startPage = if (currentUser != null) homeScreenRoute else "welcome"
+    val startPage = if (currentUser != null) "role_loading" else "welcome"
 
     LaunchedEffect(currentUser?.uid) {
-        currentUser?.uid?.let { uid ->
-            userRepository.getUser(uid, onSuccess = { userRole = it.role }, onFailure = {
-                // owners live in the "owners" collection, not "users"
-                ownerRepository.getOwner(uid, onSuccess = {
-                    userRole = "owner"
-                    showOwnerNavigation = true
-                    navController.navigate("owner/campsites") { popUpTo(navController.graph.id) { inclusive = true } }
-                }, onFailure = {})
-            })
+        val uid = currentUser?.uid ?: return@LaunchedEffect
+
+        fun openHome(role: String) {
+            userRole = role
+            activeMode = role
+
+            val destination = when (role) {
+                "owner" -> "owner/campsites"
+                "admin" -> "admin/campsites"
+                else -> "user/campsites"
+            }
+
+            navController.navigate(destination) {
+                popUpTo("role_loading") {
+                    inclusive = true
+                }
+            }
         }
+
+        userRepository.getUser(
+            userId = uid,
+            onSuccess = { user ->
+                openHome(user.role.lowercase())
+            },
+            onFailure = {
+                ownerRepository.getOwner(
+                    ownerId = uid,
+                    onSuccess = {
+                        openHome("owner")
+                    },
+                    onFailure = {
+                        navController.navigate("welcome") {
+                            popUpTo("role_loading") {
+                                inclusive = true
+                            }
+                        }
+                    }
+                )
+            }
+        )
     }
 
     Scaffold(
@@ -138,17 +166,20 @@ fun UtopiaNavApp() {
                     //change the route to the admin which shows all notifications created by owner to a user
                     notificationsScreenRoute = notificationsScreenRoute,
                     onSwitchRole = if (userRole == "admin") { newRole ->
-                        showUserNavigation = newRole == "user"
-                        showOwnerNavigation = newRole == "owner"
-                        showAdminNavigation = newRole == "admin"
-                        // fresh back stack so Back doesn't return to the previous role's screens
-                        navController.navigate("$newRole/campsites") { popUpTo(navController.graph.id) { inclusive = true } }
+                        if (newRole in listOf("user", "owner", "admin")) {
+                            activeMode = newRole
+                            navController.navigate("$newRole/campsites") { popUpTo(navController.graph.id) {
+                                    inclusive = true
+                                }
+                            }
+                        }
                     } else null
                 )
             }
         }
     ) { innerPadding ->
         NavHost(navController = navController, startDestination = startPage, modifier = Modifier.padding(innerPadding)){
+        composable("role_loading") { CircularProgressIndicator() }
         composable("welcome") { WelcomeScreen(modifier = Modifier, onSignUp = { navController.navigate("sign_up") })}
 
         //composable route for booked slots and past users booked in a non-active campsites
@@ -405,8 +436,20 @@ fun UtopiaNavApp() {
                 SignUpScreen(
                     modifier = Modifier,
                     navController = navController,
-                    onCreateAccount = { firstName, lastName, email, phone ->
-                        // TODO: Firebase account creation will go here
+                    onAccountCreated = { role ->
+                        userRole = role
+                        activeMode = role
+
+                        val destination = when (role) {
+                            "owner" -> "owner/campsites"
+                            else -> "user/campsites"
+                        }
+
+                        navController.navigate(destination) {
+                            popUpTo("sign_up") {
+                                inclusive = true
+                            }
+                        }
                     }
                 )
             }
@@ -514,9 +557,7 @@ fun UtopiaNavApp() {
                     FirebaseAuth.getInstance().currentUser?.delete()
                     // reset role state so the next account doesn't inherit this one's role or home screen
                     userRole = "user"
-                    showUserNavigation = false
-                    showOwnerNavigation = false
-                    showAdminNavigation = false
+                    activeMode = null
                     // fresh back stack so Back can't return to the deleted profile
                     navController.navigate("welcome") { popUpTo(navController.graph.id) { inclusive = true } }
                 }
@@ -818,7 +859,7 @@ fun UtopiaNavApp() {
                         },
                         onFailure = { loadFailed = true }
                     )
-                }//end launchedeffect
+                }//end launched effect
                 when {
                     campsite != null -> AdminCampsiteReviewsScreen(campsite = campsite!!, navController = navController)
                     loadFailed -> Text("Couldn't load campsite")
@@ -838,7 +879,7 @@ fun UtopiaNavApp() {
                         },
                         onFailure = { loadFailed = true }
                     )
-                }//end launchedeffect
+                }//end launched effect
                 when {
                     campsite != null -> AdminCampsiteRatingsScreen(campsite = campsite!!, navController = navController)
                     loadFailed -> Text("Couldn't load campsite")

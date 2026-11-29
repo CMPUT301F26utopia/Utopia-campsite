@@ -141,12 +141,7 @@ fun onCreateAccount(
 fun SignUpScreen(
     modifier: Modifier = Modifier,
     navController: NavController,
-    onCreateAccount: (
-        firstName: String,
-        lastName: String,
-        email: String,
-        phone: String
-    ) -> Unit
+    onAccountCreated: (String) -> Unit
 ) {
     var userFirstName by remember { mutableStateOf("") }
     var userLastName by remember { mutableStateOf("") }
@@ -301,14 +296,14 @@ fun SignUpScreen(
                     firebaseError = ""
                     loadingState = true
                     onCreateAccount(
-                        userFirstName,
-                        userLastName,
-                        userEmail,
-                        userPhoneNumber,
-                        role = selectedRole.lowercase(), // dropdown shows "User"/"Owner"; Firestore and createUser expect "user"/"owner"
+                        firstName = userFirstName,
+                        lastName = userLastName,
+                        email = userEmail,
+                        phone = userPhoneNumber,
+                        role = selectedRole.lowercase(),
                         onSuccess = {
                             loadingState = false
-                            navController.navigate("user/campsites")
+                            onAccountCreated(selectedRole.lowercase())
                         },
                         onError = { errorMsg ->
                             loadingState = false
@@ -334,5 +329,5 @@ fun SignUpScreen(
 @Composable
 fun SignUpScreenPreview() {
     val navController = rememberNavController()
-    SignUpScreen(modifier = Modifier, navController = navController, onCreateAccount = { _, _, _, _ -> })
+    SignUpScreen(modifier = Modifier, navController = navController, onAccountCreated  = {})
 }
