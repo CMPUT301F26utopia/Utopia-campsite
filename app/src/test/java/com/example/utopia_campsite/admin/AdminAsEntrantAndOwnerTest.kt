@@ -1,7 +1,9 @@
 package com.example.utopia_campsite.admin
 
 import com.example.utopia_campsite.owner.Campsites
+import com.example.utopia_campsite.owner.Owner
 import com.example.utopia_campsite.owner.buildCampsite
+import com.example.utopia_campsite.owner.toOwner
 import com.example.utopia_campsite.user.User
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -86,4 +88,54 @@ class AdminAsEntrantAndOwnerTest {
         assertNotNull(created)
         assertEquals("Admin's Lakeside", created!!.name)
     }//end testAdminCanCreateCampsite
+
+    @Test
+    fun testAdminToOwnerKeepsDetails() {
+        val owner = admin.toOwner()
+
+        assertEquals("admin_001", owner.deviceID)
+        assertEquals("admin@utopia.com", owner.email)
+        assertEquals("Ada", owner.firstName)
+        assertEquals("Admin", owner.lastName)
+        assertEquals("555-555-5555", owner.phone)
+        assertEquals("admin", owner.role)
+        assertTrue(owner.postedCampsitesId.isEmpty())
+    }//end testAdminToOwnerKeepsDetails
+
+    @Test
+    fun testAdminOwnsCampsiteTheyRegistered() {
+        // admins have no "owners" doc, so the campsite is only linked through ownerId
+        val registered = campsite.copy(ownerId = "admin_001")
+
+        assertTrue(admin.toOwner().owns(registered))
+    }//end testAdminOwnsCampsiteTheyRegistered
+
+    @Test
+    fun testAdminDoesNotOwnOtherOwnersCampsite() {
+        val someoneElses = campsite.copy(ownerId = "owner_999")
+
+        assertFalse(admin.toOwner().owns(someoneElses))
+    }//end testAdminDoesNotOwnOtherOwnersCampsite
+
+    @Test
+    fun testAdminOwnsLotteryTheyHosted() {
+        // combined and shared lotteries are saved as campsites with the host's ownerId
+        val lottery = Campsites(
+            id = "lottery_001",
+            name = "Banff Mountain Campground & Admin's Lakeside",
+            ownerId = "admin_001",
+            campsiteIds = listOf("camp_001", "camp_002"),
+            memberOwnerIds = listOf("admin_001")
+        )
+
+        assertTrue(admin.toOwner().owns(lottery))
+    }//end testAdminOwnsLotteryTheyHosted
+
+    @Test
+    fun testOwnerStillOwnsCampsiteThroughPostedCampsitesId() {
+        // real owners keep working the old way, even for a campsite without an ownerId
+        val owner = Owner(deviceID = "owner_001", postedCampsitesId = mutableListOf("camp_001"))
+
+        assertTrue(owner.owns(campsite))
+    }//end testOwnerStillOwnsCampsiteThroughPostedCampsitesId
 }

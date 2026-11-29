@@ -375,9 +375,7 @@ class CampsiteRepository{
     ) {
         getCampsites(
             onSuccess = { allCampsites ->
-                val ownerCampsites = allCampsites.filter { campsite ->
-                    campsite.id in owner.postedCampsitesId || campsite.ownerId == owner.deviceID
-                }
+                val ownerCampsites = allCampsites.filter { owner.owns(it) }
 
                 onSuccess(ownerCampsites)
             },

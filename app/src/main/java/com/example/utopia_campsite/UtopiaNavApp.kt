@@ -30,6 +30,7 @@ import com.example.utopia_campsite.admin.AdminCampsiteReviewsScreen
 import com.example.utopia_campsite.auth.SignUpScreen
 import com.example.utopia_campsite.auth.WelcomeScreen
 import com.example.utopia_campsite.owner.CampsiteRepository
+import com.example.utopia_campsite.owner.toOwner
 import com.example.utopia_campsite.owner.CampsiteReservedUsersScreen
 import com.example.utopia_campsite.owner.Campsites
 import com.example.utopia_campsite.owner.Owner
@@ -203,8 +204,7 @@ fun UtopiaNavApp() {
                     // admins have no "owners" doc; build an Owner from their "users" doc
                     userRole == "admin" -> userRepository.getUser(
                         userId = uid,
-                        onSuccess = { u -> profileOwner = Owner(deviceID = u.deviceID, email = u.email,
-                            firstName = u.firstName, lastName = u.lastName, phone = u.phone, role = "admin") },
+                        onSuccess = { profileOwner = it.toOwner() },
                         onFailure = { loadFailed = true }
                     )
                     else -> ownerRepository.getOwner(
