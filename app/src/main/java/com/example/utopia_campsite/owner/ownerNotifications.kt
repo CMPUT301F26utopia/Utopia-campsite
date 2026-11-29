@@ -34,6 +34,7 @@ import java.util.Locale
  * Data class representing a notification sent by a campsite owner to entrants
  */
 data class Notification (
+    val notificationId :String = "",
     val title: String = "",
     val body: String = "",
     val ownerId: String = "",
@@ -172,6 +173,27 @@ class NotificationRepository {
     }
 
     /**
+     * fetches all notifications from firebase
+     *
+     * @param onSuccess: a callback function that is called when the notifications are retrieved
+     * @param onFailure: a callback function that is called when there is an error retrieving the notifications
+     */
+    fun getNotifications(
+        onSuccess: (MutableList<Notification>) -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        db.collection("notifications")
+            .get().addOnSuccessListener { result ->
+                var notifications = result.documents.mapNotNull { document ->
+                    document.toObject(Notification::class.java)?.copy(notificationId = document.id)
+                }.toMutableList()
+                onSuccess(notifications)
+            }.addOnFailureListener { exception ->
+                onFailure(exception)
+            }//end onFailureListener
+    }
+
+    /**
      * Fetches every notification sent to one user, newest first
      * Sorted on the device so Firestore doesn't need a composite index
      * @param userId: the firebase document ID of the user (their deviceID)
@@ -191,8 +213,6 @@ class NotificationRepository {
             }
             .addOnFailureListener { onFailure(it) }
     }
-
-
 }
 
 

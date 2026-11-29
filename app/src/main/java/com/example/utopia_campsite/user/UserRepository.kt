@@ -28,14 +28,14 @@ class UserRepository {
      * @param onFailure: a callback function that is called when there is an error retrieving the users
      */
     fun getUsers(
-        onSuccess: (List<User>) -> Unit,
+        onSuccess: (MutableList<User>) -> Unit,
         onFailure: (Exception) -> Unit
     ){
         db.collection("users")
             .get().addOnSuccessListener { result ->
-                val users = result.documents.mapNotNull { document ->
+                var users = result.documents.mapNotNull { document ->
                     document.toObject(User::class.java)?.copy(deviceID = document.id)
-                }.toMutableStateList()
+                }.toMutableList()
                 onSuccess(users)
             }.addOnFailureListener { exception ->
                 onFailure(exception)

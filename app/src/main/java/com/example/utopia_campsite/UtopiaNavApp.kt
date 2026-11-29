@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -24,6 +25,7 @@ import androidx.navigation.toRoute
 import com.example.utopia_campsite.admin.AdminCampsiteDetailScreen
 import com.example.utopia_campsite.admin.AdminCampsiteListScreen
 import com.example.utopia_campsite.admin.AdminCampsiteReviewsScreen
+import com.example.utopia_campsite.admin.NotificationsLogScreen
 import com.example.utopia_campsite.auth.SignUpScreen
 import com.example.utopia_campsite.auth.WelcomeScreen
 import com.example.utopia_campsite.owner.CampsiteRepository
@@ -57,6 +59,8 @@ import com.example.utopia_campsite.owner.MultipleLotteryScreen
 import com.example.utopia_campsite.owner.AcceptInviteScreen
 import com.example.utopia_campsite.owner.HostSharedLotteryScreen
 import com.example.utopia_campsite.owner.InviteOwnersScreen
+import com.example.utopia_campsite.owner.Notification
+import com.example.utopia_campsite.owner.NotificationRepository
 import com.example.utopia_campsite.owner.SharedLotteryRepository
 import com.example.utopia_campsite.owner.SharedLotteryRules
 import com.example.utopia_campsite.owner.isSharedLottery
@@ -90,7 +94,8 @@ fun UtopiaNavApp() {
     // Observing the current Screen
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val notificationsScreenRoute = "user/notifications"
+    //change the route to the admin which shows all notifications created by owner to a user
+    val notificationsScreenRoute = if (showAdminNavigation) "admin/allnotifications" else "user/notifications"
     val showBottomNavigationBar = currentRoute == homeScreenRoute || currentRoute == profileScreenRoute || currentRoute == notificationsScreenRoute
 
 
@@ -120,6 +125,7 @@ fun UtopiaNavApp() {
                     navController = navController,
                     homeScreenRoute = homeScreenRoute,
                     profileScreenRoute = profileScreenRoute,
+                    //change the route to the admin which shows all notifications created by owner to a user
                     notificationsScreenRoute = notificationsScreenRoute,
                     onSwitchRole = if (userRole == "admin") { newRole ->
                         showUserNavigation = newRole == "user"
@@ -503,7 +509,7 @@ fun UtopiaNavApp() {
                 }
             }
 
-            // Composable route for the user's notifications
+            // Composable route for the user's notifications screen
             composable("user/notifications") {
                 val uid = FirebaseAuth.getInstance().currentUser?.uid
 
@@ -730,7 +736,42 @@ fun UtopiaNavApp() {
                     else -> CircularProgressIndicator()
                 }
             }
-        }
-    }
 
-}
+            //composable route of viewing all notifications of owners and users made for admin log
+            composable("admin/allnotifications") {
+                val ownersList = remember { mutableStateListOf<Owner>() }
+                val usersList = remember { mutableStateListOf<User>() }
+                val notificationsList = remember { mutableStateListOf<Notification>() }
+
+                LaunchedEffect(Unit) {
+                    UserRepository().getUsers(
+                        onSuccess = { userList ->
+                            usersList.clear()
+                            usersList.addAll(userList)
+                        },
+                        onFailure = {}
+                    )
+
+                    OwnerRepository().getOwners(
+                        onSuccess = { ownerList ->
+                            ownersList.clear()
+                            ownersList.addAll(ownerList)
+                        },
+                        onFailure = {}
+                    )
+
+                    NotificationRepository().getNotifications(
+                        onSuccess = { notificationList ->
+                            notificationsList.clear()
+                            notificationsList.addAll(notificationList)
+                        },
+                        onFailure = {}
+                    )
+
+                }//end launched effect
+
+                NotificationsLogScreen(notificationsList, usersList, ownersList)
+            } //end composable
+        } //end NavHost
+    } //end Scaffold
+} //end UtopiaNavApp

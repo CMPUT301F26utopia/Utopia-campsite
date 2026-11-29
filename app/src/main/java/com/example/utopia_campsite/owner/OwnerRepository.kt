@@ -41,6 +41,28 @@ class OwnerRepository {
 
 
     /**
+     * fetches all owners from firebase
+     *
+     * @param onSuccess: a callback function that is called when the users are retrieved
+     * @param onFailure: a callback function that is called when there is an error retrieving the owners
+     */
+    fun getOwners(
+        onSuccess: (MutableList<Owner>) -> Unit,
+        onFailure: (Exception) -> Unit
+    ){
+        db.collection("owners")
+            .get().addOnSuccessListener { result ->
+                var owners = result.documents.mapNotNull { document ->
+                    document.toObject(Owner::class.java)?.copy(deviceID = document.id)
+                }.toMutableList()
+                onSuccess(owners)
+            }.addOnFailureListener { exception ->
+                onFailure(exception)
+            }//end onFailureListener
+    }//end getOwners
+
+
+    /**
      * cancels a user's booking at a campsite in firebase
      * and sends the user a cancellation notification once it is saved
      * @param userId: the firebase document ID of the user (their deviceID)
