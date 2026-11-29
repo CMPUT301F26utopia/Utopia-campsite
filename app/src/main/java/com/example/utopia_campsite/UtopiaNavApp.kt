@@ -498,6 +498,16 @@ fun UtopiaNavApp() {
                 val onSaveFailed: (Exception) -> Unit = {
                     Toast.makeText(context, "Couldn't save: ${it.message}", Toast.LENGTH_SHORT).show()
                 }
+                val onDeleted = {
+                    FirebaseAuth.getInstance().currentUser?.delete()
+                    // reset role state so the next account doesn't inherit this one's role or home screen
+                    userRole = "user"
+                    showUserNavigation = false
+                    showOwnerNavigation = false
+                    showAdminNavigation = false
+                    // fresh back stack so Back can't return to the deleted profile
+                    navController.navigate("welcome") { popUpTo(navController.graph.id) { inclusive = true } }
+                }
                 when {
                     ownerProfile != null && editingProfile -> UserUpdateProfileScreen(
                         user = ownerProfile,
@@ -519,10 +529,6 @@ fun UtopiaNavApp() {
                         },
                         onCancel = { editingProfile = false },
                         onDeleteProfile = {
-                            val onDeleted = {
-                                FirebaseAuth.getInstance().currentUser?.delete()
-                                navController.navigate("welcome")
-                            }
                             val onDeleteFailed: (Exception) -> Unit = {
                                 Toast.makeText(context, "Couldn't delete: ${it.message}", Toast.LENGTH_SHORT).show()
                             }
@@ -535,10 +541,6 @@ fun UtopiaNavApp() {
                         user = loaded,
                         saveUser = { updatedUser, onSuccess, onFailure -> userRepository.updateUser(updatedUser, onSuccess, onFailure) },
                         deleteUser = { _, onFailure ->
-                            val onDeleted = {
-                                FirebaseAuth.getInstance().currentUser?.delete()
-                                navController.navigate("welcome")
-                            }
                             // admins may have registered campsites in owner mode, so delete those too
                             if (userRole == "admin") ownerRepository.deleteOwner(Owner(deviceID = loaded.deviceID), onDeleted, onFailure)
                             else userRepository.deleteUser(
