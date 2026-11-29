@@ -12,6 +12,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlin.collections.toMutableList
 import com.example.utopia_campsite.user.UserRepository
 import com.google.firebase.auth.FirebaseAuth
@@ -199,7 +200,11 @@ class CampsiteRepository{
                         FieldValue.arrayUnion(campsiteDocument.id)
                     )
                     .addOnSuccessListener { onSuccess() }
-                    .addOnFailureListener { onFailure(it) }
+                    .addOnFailureListener {
+                        // admins in owner mode have no "owners" doc; their campsites are still found via ownerId
+                        if ((it as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.NOT_FOUND) onSuccess()
+                        else onFailure(it)
+                    }
             }
             .addOnFailureListener {
                 onFailure(it)
