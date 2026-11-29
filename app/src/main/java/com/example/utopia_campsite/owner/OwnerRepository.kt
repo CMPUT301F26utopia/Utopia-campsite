@@ -39,6 +39,33 @@ class OwnerRepository {
             }//end onFailureListener
     }//end getOwner
 
+    /**
+     * updates an owner's profile details in firebase
+     * @param owner: the owner with the updated details
+     * @param onSuccess: called once the owner is saved
+     * @param onFailure: called if the owner could not be saved
+     */
+    fun updateOwner(
+        owner: Owner,
+        onSuccess: () -> Unit,
+        onFailure: (Exception) -> Unit
+    ) {
+        val updates = mapOf(
+            "firstName" to owner.firstName,
+            "lastName" to owner.lastName,
+            "email" to owner.email,
+            "phone" to owner.phone,
+            "photoUrl" to owner.photoUrl,
+            "notificationsEnabled" to owner.notificationsEnabled
+        )
+
+        db.collection("owners")
+            .document(owner.deviceID)
+            .update(updates)
+            .addOnSuccessListener { onSuccess() }
+            .addOnFailureListener { exception -> onFailure(exception) }
+    }//end updateOwner
+
 
     /**
      * cancels a user's booking at a campsite in firebase

@@ -1,8 +1,11 @@
 package com.example.utopia_campsite
 
 import android.os.Build
+import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.LocalContext
+import com.example.utopia_campsite.user.UserUpdateProfileScreen
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -475,22 +478,48 @@ fun UtopiaNavApp() {
                     }
                 }
 
+                var editingProfile by remember { mutableStateOf(false) }
+                val context = LocalContext.current
                 val loaded = profileUser
                 val owner = profileOwner
-                when {
-                    owner != null -> UserProfileMeScreen(
-                        user = User(
-                            deviceID = owner.deviceID,
-                            firstName = owner.firstName,
-                            lastName = owner.lastName,
-                            email = owner.email,
-                            phone = owner.phone,
-                            photoUrl = owner.photoUrl,
-                            role = owner.role
-                        )
+                // owners, and admins switched to owner, get the owner-style profile instead of reservations
+                val ownerProfile = owner?.let {
+                    User(
+                        deviceID = it.deviceID,
+                        firstName = it.firstName,
+                        lastName = it.lastName,
+                        email = it.email,
+                        phone = it.phone,
+                        photoUrl = it.photoUrl,
+                        notificationsEnabled = it.notificationsEnabled,
+                        role = it.role
                     )
-                    // admin switched to owner: show the owner-style profile, not reservations
-                    loaded != null && showOwnerNavigation -> UserProfileMeScreen(user = loaded)
+                } ?: loaded?.takeIf { showOwnerNavigation }
+                val onSaveFailed: (Exception) -> Unit = {
+                    Toast.makeText(context, "Couldn't save: ${it.message}", Toast.LENGTH_SHORT).show()
+                }
+                when {
+                    ownerProfile != null && editingProfile -> UserUpdateProfileScreen(
+                        user = ownerProfile,
+                        onSave = { updated ->
+                            if (owner != null) {
+                                val updatedOwner = owner.copy(
+                                    firstName = updated.firstName,
+                                    lastName = updated.lastName,
+                                    email = updated.email,
+                                    phone = updated.phone,
+                                    photoUrl = updated.photoUrl,
+                                    notificationsEnabled = updated.notificationsEnabled
+                                )
+                                ownerRepository.updateOwner(updatedOwner, { profileOwner = updatedOwner; editingProfile = false }, onSaveFailed)
+                            } else {
+                                // admin in owner mode: their profile lives in "users"
+                                userRepository.updateUser(updated, { profileUser = updated; editingProfile = false }, onSaveFailed)
+                            }
+                        },
+                        onCancel = { editingProfile = false }
+                    )
+                    ownerProfile != null -> UserProfileMeScreen(user = ownerProfile, onEditProfileClick = { editingProfile = true })
                     loaded != null -> UserProfileScreen(
                         user = loaded,
                         saveUser = { updatedUser, onSuccess, onFailure -> userRepository.updateUser(updatedUser, onSuccess, onFailure) },
