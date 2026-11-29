@@ -28,18 +28,22 @@ import com.example.utopia_campsite.user.util.CampsiteDetailsContent
  * @param campsite: the campsite to show
  * @param onBack: called when the back button is pressed
  * @param onPostReview: called when the post review button is pressed
+ * @param onSubmitRating: called when the user submits a rating
+ * @param onViewMap: called when the view on map button is pressed
  */
 @Composable
 fun CampsiteDetailsScreen(
     campsite: Campsites,
     onBack: (() -> Unit)? = null,
     onPostReview: ((String, () -> Unit, (Exception) -> Unit) -> Unit)? = null,
-    onSubmitRating: ((Int, () -> Unit, (Exception) -> Unit) -> Unit)? = null
+    onSubmitRating: ((Int, () -> Unit, (Exception) -> Unit) -> Unit)? = null,
+    onViewMap: (() -> Unit)? = null
 ) {
     CampsiteDetailsContent(
         campsite = campsite,
         onBack = onBack,
         onPostReview = onPostReview,
-        onSubmitRating = onSubmitRating
+        onSubmitRating = onSubmitRating,
+        onViewMap = onViewMap
     )
 }
