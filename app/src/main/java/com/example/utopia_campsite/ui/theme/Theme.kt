@@ -1,14 +1,19 @@
+/**
+ * The app's colour theme: white backgrounds, pale orange cards and text fields,
+ * and bright orange buttons with black text
+ */
+
 package com.example.utopia_campsite.ui.theme
 
 import android.app.Activity
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
@@ -18,26 +23,33 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primary = Orange, // buttons, switches, checkboxes, loading circles, text buttons
+    onPrimary = NearBlack, // text on buttons
+    primaryContainer = LightOrange, // floating buttons
+    onPrimaryContainer = NearBlack,
+    secondary = NearBlack, // selected bottom bar label
+    secondaryContainer = LightOrange, // selected bottom bar item
+    onSecondaryContainer = NearBlack,
+    tertiary = Orange,
+    background = Color.White,
+    onBackground = NearBlack,
+    surface = Color.White,
+    onSurface = NearBlack, // text that has no colour of its own
+    surfaceVariant = LightOrange, // other people's chat bubbles (not PaleOrange, or cards would get grey text)
+    onSurfaceVariant = DarkGrey, // placeholders, icons in text fields, unselected bottom bar items
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainer = Color.White, // bottom bar, drop-down menus
+    surfaceContainerHigh = OrangeTint, // dialogs, date picker
+    surfaceContainerHighest = PaleOrange, // cards, search bar, text fields
+    outlineVariant = OrangeOutline // dividers
 )
 
 @Composable
 fun UtopiacampsiteTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    darkTheme: Boolean = false, // always light, many screens set black text and white backgrounds themselves
+    // Dynamic color (Android 12+) would replace the orange with the phone's wallpaper colours
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {

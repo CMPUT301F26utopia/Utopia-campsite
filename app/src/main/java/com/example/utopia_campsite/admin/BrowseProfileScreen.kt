@@ -49,8 +49,8 @@ fun BrowseProfileScreen(
 ) {
     var currentScreen by remember { mutableStateOf("All") } //display user profile as the starting view
     // Define your highlight colors once for buttons
-    val selectedContainer = Black
-    val selectedContent   = White
+    val selectedContainer = MaterialTheme.colorScheme.primary
+    val selectedContent   = MaterialTheme.colorScheme.onPrimary
     val unselectedContainer = White
     val unselectedContent   = Black
 

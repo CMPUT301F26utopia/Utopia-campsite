@@ -234,7 +234,8 @@ fun UserUpdateProfileScreen(
 
             OutlinedButton(
                 onClick = onCancel,
-                modifier = Modifier.testTag("cancelButton")
+                modifier = Modifier.testTag("cancelButton"),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
             ) { Text("Cancel") }
         }//end row
 
@@ -267,13 +268,15 @@ fun UserUpdateProfileScreen(
                         showDeleteDialog = false
                         onDeleteProfile()
                     },
-                    modifier = Modifier.testTag("confirmDeleteButton")
+                    modifier = Modifier.testTag("confirmDeleteButton"),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
                 ) { Text("Delete") }
             },
             dismissButton = {
                 TextButton(
                     onClick = { showDeleteDialog = false },
-                    modifier = Modifier.testTag("cancelDeleteButton")
+                    modifier = Modifier.testTag("cancelDeleteButton"),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
                 ) { Text("Cancel") }
             }
         )

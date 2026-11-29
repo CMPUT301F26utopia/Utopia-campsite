@@ -36,7 +36,7 @@ fun CampsiteWaitlistScreen(
     }
 
     Column(modifier = Modifier.padding(16.dp)) {
-        TextButton(onClick = onBack) {
+        TextButton(onClick = onBack, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
             Text("Back")
         }
 
