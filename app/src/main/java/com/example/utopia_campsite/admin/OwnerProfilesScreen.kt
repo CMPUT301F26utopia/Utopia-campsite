@@ -1,8 +1,5 @@
 /**
 displays owner profiles in a list
-
-Outstanding issues:
-firebase delete not implemented
  */
 
 package com.example.utopia_campsite.admin
@@ -47,6 +44,7 @@ import androidx.core.app.OnMultiWindowModeChangedProvider
 import coil3.compose.AsyncImage
 import com.example.utopia_campsite.owner.Campsites
 import com.example.utopia_campsite.owner.Owner
+import com.example.utopia_campsite.owner.OwnerRepository
 import com.example.utopia_campsite.owner.UserBookedSummaryRow
 import com.example.utopia_campsite.user.User
 import com.example.utopia_campsite.user.UserReservationSummaryRow
@@ -72,6 +70,12 @@ fun OwnerProfilesScreen(ownersList: MutableList<Owner>) {
                 onRemoveClick = {
                     ownersListDisplayed.remove(it) //updates ui
                     ownersList.remove(it) //remove owner locally
+                    //code below deletes the owner in firebase
+                    OwnerRepository().deleteOwner(
+                        owner,
+                        onSuccess = {},
+                        onFailure = {}
+                    )
                 }
             )
         }

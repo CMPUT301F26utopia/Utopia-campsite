@@ -5,8 +5,6 @@
  *  Utopia 03.02.01
  *  Utopia 03.05.01
  *  Utopia 03.07.01
- *  Outstanding Issues:
- *  admin profiles not implemented
  */
 package com.example.utopia_campsite.admin
 
@@ -45,7 +43,8 @@ import com.example.utopia_campsite.user.UserUpdateProfileScreen
 @Composable
 fun BrowseProfileScreen(
     ownersList: MutableList<Owner>,
-    usersList:  MutableList<User>
+    usersList:  MutableList<User>,
+    adminsList: MutableList<User>
 ) {
     var currentScreen by remember { mutableStateOf("All") } //display user profile as the starting view
     // Define your highlight colors once for buttons
@@ -147,9 +146,10 @@ fun BrowseProfileScreen(
         } //end LazyRow
 
         when (currentScreen) { //toggles partial ui composition depending on button selected
-            "All" -> AllProfilesScreen(ownersList, usersList)
+            "All" -> AllProfilesScreen(ownersList, usersList, adminsList)
             "Owners" -> OwnerProfilesScreen(ownersList)
             "Users" -> UserProfilesScreen(usersList)
+            "Admins" -> AdminProfilesScreen(adminsList)
         }
     } //end column
 } //end BrowseProfileScreen

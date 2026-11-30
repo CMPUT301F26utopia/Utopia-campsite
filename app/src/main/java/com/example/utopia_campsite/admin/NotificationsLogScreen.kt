@@ -85,17 +85,23 @@ fun AdminNotificationCard (
                 fontSize = 16.sp
             )
 
-            Text(
-                text = "To: ${user!!.firstName} ${user.lastName}",
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            )
+            // Only shown if the recipient user was found
+            user?.let {
+                Text(
+                    text = "To: ${it.firstName} ${it.lastName}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            }
 
-            Text(
-                text = "From: ${owner!!.firstName} ${owner.lastName}",
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp
-            )
+            // Only shown if the owner was found
+            owner?.let {
+                Text(
+                    text = "From: ${it.firstName} ${it.lastName}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            }
 
             Text(text = notification.body)
 
