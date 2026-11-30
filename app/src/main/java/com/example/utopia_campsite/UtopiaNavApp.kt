@@ -896,7 +896,7 @@ fun UtopiaNavApp() {
                 if (userRole != "admin") {
                     Text("Only admins can manage images")
                 } else {
-                    AdminImageScreen()
+                    AdminImageScreen(onBack = { navController.popBackStack() })
                 }
             }
 

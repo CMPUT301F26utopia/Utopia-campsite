@@ -82,6 +82,7 @@ fun AdminImageCard(
 
 @Composable
 fun AdminImageScreen(
+    onBack: () -> Unit,
     repo: CampsiteRepository = remember { CampsiteRepository() }
 ){
     var images by remember { mutableStateOf<List<CampsiteImage>>(emptyList()) }
@@ -122,6 +123,17 @@ fun AdminImageScreen(
             .padding(horizontal = 16.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Button(
+            onClick = onBack,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ),
+            shape = RoundedCornerShape(8.dp)
+        ) {
+            Text("Back")
+        }
+
         Text(
             "Campsite Images",
             fontSize =  24.sp,
