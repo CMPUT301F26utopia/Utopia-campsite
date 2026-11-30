@@ -1,6 +1,7 @@
 package com.example.utopia_campsite.user.util
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
@@ -22,11 +23,11 @@ fun BottomNavigationBar(
     homeScreenRoute: String,
     profileScreenRoute: String,
     notificationsScreenRoute: String = "user/notifications",
+    adminAllProfilesRoute: String,
     onSwitchRole: ((String) -> Unit)? = null) { // null hides the switch (non-admins)
-
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-
+    val role = homeScreenRoute.substringBefore("/")
 
     NavigationBar{
         // Navigation button for home screen
@@ -73,6 +74,22 @@ fun BottomNavigationBar(
             },
             label = { Text("Profile") }
         )
+
+        // Admin only, show all profiles of owners and users
+        if (role == "admin") {
+            NavigationBarItem(
+                modifier = Modifier.testTag("adminLogButton"),
+                selected = currentRoute == adminAllProfilesRoute,
+                onClick = { navController.navigate(adminAllProfilesRoute) },
+                icon = {
+                    Icon(
+                        imageVector = Icons.Default.Groups,
+                        contentDescription = "All Profiles"
+                    )
+                },
+                label = { Text("All Profiles") }
+            )
+        }
 
         // Admin-only: cycles entrant -> owner -> admin (US 03.11.01)
         if (onSwitchRole != null) {

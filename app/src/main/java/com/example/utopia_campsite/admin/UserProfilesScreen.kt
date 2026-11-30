@@ -1,8 +1,5 @@
 /**
 displays user profiles in a list
-
-Outstanding issues:
-firebase delete not implemented
  */
 package com.example.utopia_campsite.admin
 
@@ -48,6 +45,7 @@ import com.example.utopia_campsite.owner.Campsites
 import com.example.utopia_campsite.owner.Owner
 import com.example.utopia_campsite.owner.UserBookedSummaryRow
 import com.example.utopia_campsite.user.User
+import com.example.utopia_campsite.user.UserRepository
 import com.example.utopia_campsite.user.UserReservationSummaryRow
 
 @Composable
@@ -70,7 +68,13 @@ fun UserProfilesScreen(usersList: MutableList<User>) {
                 user,
                 onRemoveClick = {
                     usersListDisplayed.remove(it) //updates ui
-                    usersList.remove(it) //remove owner locally
+                    usersList.remove(it) //remove user locally
+                    // code below deletes the user in firebase
+                    UserRepository().deleteUser(
+                        user.deviceID,
+                        onSuccess = {},
+                        onFailure = {}
+                    )
                 }
             )
         }

@@ -2,8 +2,6 @@
  * Shows the summary of one owner profile
  * full name and role and a message if they violated the app policy
  * shows remove profile button to remove profile
- * Outstanding Issues:
- * firebase delete not implemented
  */
 
 package com.example.utopia_campsite.admin
