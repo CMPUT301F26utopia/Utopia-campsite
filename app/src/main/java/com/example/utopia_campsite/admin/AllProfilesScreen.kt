@@ -94,7 +94,7 @@ fun AllProfilesScreen(
                 user,
                 onRemoveClick = {
                     usersListDisplayed.remove(it) //updates ui
-                    usersListDisplayed.remove(it) //remove user locally
+                    usersList.remove(it) //remove user locally
                     // code below deletes the user in firebase
                     UserRepository().deleteUser(
                         user.deviceID,
@@ -110,7 +110,7 @@ fun AllProfilesScreen(
                 admin,
                 onRemoveClick = {
                     adminsListDisplayed.remove(it) //updates ui
-                    adminsListDisplayed.remove(it) //remove admin locally
+                    adminsList.remove(it) //remove admin locally
                     //code below deletes the admin in firebase, also uses delete user since admin is saved in user collections
                     UserRepository().deleteUser(
                         admin.deviceID,

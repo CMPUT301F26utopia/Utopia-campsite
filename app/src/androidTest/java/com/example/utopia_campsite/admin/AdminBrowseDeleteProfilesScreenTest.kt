@@ -238,8 +238,6 @@ class AdminBrowseDeleteProfilesScreenTest {
         composeRule.onAllNodesWithText("Uma User").assertCountEquals(0)
         composeRule.onNodeWithText("Ulysses Camper").assertIsDisplayed()
         removeButtons().assertCountEquals(5)
-        // FAILS with the current code: AllProfilesScreen calls
-        // usersListDisplayed.remove(it) twice instead of usersList.remove(it).
         assertEquals(1, u.size)
         assertEquals(2, o.size)
         assertEquals(2, a.size)
@@ -257,7 +255,6 @@ class AdminBrowseDeleteProfilesScreenTest {
         composeRule.onAllNodesWithText("Ada Admin").assertCountEquals(0)
         composeRule.onNodeWithText("Adam Boss").assertIsDisplayed()
         removeButtons().assertCountEquals(5)
-        // FAILS with the current code (same double-remove bug for admins)
         assertEquals(1, a.size)
         assertEquals(2, o.size)
         assertEquals(2, u.size)
