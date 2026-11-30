@@ -127,7 +127,7 @@ Work is done on branches and merged into `main` through pull requests.
 
 ## Third-party libraries
 
-Firebase (Cloud Firestore, Authentication, Cloud Messaging, Cloud Functions and FirebaseUI Auth), Jetpack Compose with Material 3 and Material Icons Extended, Navigation Compose, Coil 3 with its OkHttp network module, QR Kit (`network.chaintech:qr-kit`) and Google Play Services Base. For testing: JUnit, Espresso, Compose UI Test, UiAutomator and AndroidX Test Rules. The exact versions are in [app/build.gradle.kts](app/build.gradle.kts) and [gradle/libs.versions.toml](gradle/libs.versions.toml).
+Firebase (Cloud Firestore, Authentication, Cloud Messaging, Cloud Functions and FirebaseUI Auth), Jetpack Compose with Material 3 and Material Icons Extended, Navigation Compose, Coil 3 with its OkHttp network module, QR Kit (`network.chaintech:qr-kit`), Google Play Services Base and osmdroid (`org.osmdroid:osmdroid-android`), which draws the map view with OpenStreetMap tiles. For testing: JUnit, Espresso, Compose UI Test, UiAutomator and AndroidX Test Rules. The exact versions are in [app/build.gradle.kts](app/build.gradle.kts) and [gradle/libs.versions.toml](gradle/libs.versions.toml).
 
 ## License
 
