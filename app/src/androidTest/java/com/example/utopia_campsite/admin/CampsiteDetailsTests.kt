@@ -1,4 +1,4 @@
-package com.example.utopia_campsite
+package com.example.utopia_campsite.admin
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -6,7 +6,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation.compose.rememberNavController
-import com.example.utopia_campsite.admin.AdminCampsiteDetailScreen
 import com.example.utopia_campsite.owner.Campsites
 import com.example.utopia_campsite.user.util.CampsiteDetailsContent
 import org.junit.Rule
