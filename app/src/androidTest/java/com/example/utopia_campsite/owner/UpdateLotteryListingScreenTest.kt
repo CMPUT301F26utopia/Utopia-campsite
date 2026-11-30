@@ -1,27 +1,18 @@
 package com.example.utopia_campsite.owner
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Rule
-import org.junit.Test
-/**
- * Tests updating a campsite lottery listing through the UI.
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextReplacement
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -142,10 +133,8 @@ class UpdateLotteryListingScreenTest {
             assertNull(updated)
         }
     }
-}
-    val composeTestRule = createComposeRule()
 
-    private val campsite = Campsites(
+    private val periodTestCampsite = Campsites(
         id = "campsite1",
         name = "Lakeside",
         lotteryWinners = 2,
@@ -164,8 +153,8 @@ class UpdateLotteryListingScreenTest {
 
     @Test
     fun lotteryListing_newPeriod_isSaved(){
-        var saved = campsite
-        composeTestRule.setContent { UpdateLotteryListingScreen(campsite = campsite, onSave = { saved = it }) }
+        var saved = periodTestCampsite
+        composeTestRule.setContent { UpdateLotteryListingScreen(campsite = periodTestCampsite, onSave = { saved = it }) }
 
         replace(2, "01/12/2026") // registration start
         replace(3, "05/12/2026") // registration end
@@ -176,7 +165,7 @@ class UpdateLotteryListingScreenTest {
 
     @Test
     fun lotteryListing_startAfterEnd_showsError(){
-        composeTestRule.setContent { UpdateLotteryListingScreen(campsite = campsite) }
+        composeTestRule.setContent { UpdateLotteryListingScreen(campsite = periodTestCampsite) }
 
         replace(2, "06/12/2026") // registration start, one day after the end
         replace(3, "05/12/2026") // registration end
@@ -187,8 +176,8 @@ class UpdateLotteryListingScreenTest {
 
     @Test
     fun lotteryListing_newWinners_isSaved(){
-        var saved = campsite
-        composeTestRule.setContent { UpdateLotteryListingScreen(campsite = campsite, onSave = { saved = it }) }
+        var saved = periodTestCampsite
+        composeTestRule.setContent { UpdateLotteryListingScreen(campsite = periodTestCampsite, onSave = { saved = it }) }
 
         replace(0, "5") // number of winners
         composeTestRule.onNodeWithText("Save Changes").performClick()
@@ -198,7 +187,7 @@ class UpdateLotteryListingScreenTest {
 
     @Test
     fun lotteryListing_zeroWinners_cannotSave(){
-        composeTestRule.setContent { UpdateLotteryListingScreen(campsite = campsite) }
+        composeTestRule.setContent { UpdateLotteryListingScreen(campsite = periodTestCampsite) }
 
         replace(0, "0") // number of winners
 
