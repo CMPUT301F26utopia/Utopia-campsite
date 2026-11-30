@@ -32,7 +32,8 @@ import androidx.compose.material3.OutlinedTextField
  * The screen loads the combined lottery using its document ID. It shows
  * the two original campsites and lets the winner select one campsite.
  *
- * The winner selects a campsite, dates, and guest count, then confirms a
+ * The winner selects a campsite, dates, and guest count, confirms they have
+ * read the campsite rules and app policy (US 02.11.01), then confirms a
  * reservation. The reservation is saved before success is displayed.
  *
  * @param lotteryId Firestore document ID of the combined A & B lottery.
@@ -52,6 +53,8 @@ fun MultipleLotteryWinnerScreen(
     var guestCount by remember(lotteryId) { mutableStateOf("") }
     var inputError by remember(lotteryId) { mutableStateOf<String?>(null) }
     var saving by remember(lotteryId) { mutableStateOf(false) }
+    // US 02.11.01: the winner must confirm the rules and policy before reserving
+    var policyRead by remember(lotteryId) { mutableStateOf(false) }
     var reserved by remember(lotteryId) { mutableStateOf(false) }
 
     // Load the combined lottery and check whether the current user is a winner.
@@ -169,6 +172,13 @@ fun MultipleLotteryWinnerScreen(
                     singleLine = true
                 )
 
+                // US 02.11.01: confirm the campsite rules and app policy before reserving
+                PolicyConfirmation(
+                    checked = policyRead,
+                    enabled = !saving,
+                    onCheckedChange = { policyRead = it }
+                )
+
                 inputError?.let { message ->
                     Text(
                         text = message,
@@ -176,7 +186,7 @@ fun MultipleLotteryWinnerScreen(
                     )
                 }
                 Button(
-                    enabled = selectedCampsiteId != null && !saving,
+                    enabled = selectedCampsiteId != null && policyRead && !saving,
                     onClick = {
                         val selected = loaded.campsites.find { it.id == selectedCampsiteId }
                         val guests = guestCount.toIntOrNull()
@@ -188,7 +198,7 @@ fun MultipleLotteryWinnerScreen(
                         if (inputError == null && selected != null && guests != null) {
                             saving = true
                             reserveMultipleLotteryCampsite(
-                                lotteryId, selected.id, startDate, endDate, guests,
+                                lotteryId, selected.id, startDate, endDate, guests, policyRead,
                                 onSuccess = { saving = false; reserved = true },
                                 onFailure = { saving = false; inputError = it.message ?: "Could not save reservation." }
                             )

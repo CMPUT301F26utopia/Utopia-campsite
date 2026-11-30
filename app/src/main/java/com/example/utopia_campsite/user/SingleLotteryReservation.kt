@@ -24,9 +24,16 @@ internal fun conflictsWithReservation(start: String, end: String, entry: Any?): 
  * Returns null after the transaction commits, or a message when it fails.
  * Existing bookings found in combinedReservations and booked users' current reservations
  * are treated as exclusive date ranges, matching the existing combined-lottery flow.
+ * Once saved, the user is sent a "Reservation confirmed" notification (US 01.05.01).
+ *
+ * @param appPolicyRead: whether the user confirmed the campsite rules and app policy (US 02.11.01);
+ * the reservation is refused if false
  */
-suspend fun acceptSingleLotteryOffer(campsiteId: String, start: String, end: String, guests: Int): String? {
+suspend fun acceptSingleLotteryOffer(campsiteId: String, start: String, end: String, guests: Int, appPolicyRead: Boolean): String? {
     val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return "Please sign in again."
+    if (!appPolicyRead) {
+        return "Please confirm that you have read the campsite rules and app policy."
+    }
     if (campsiteId.isBlank() || guests <= 0 || !MultipleLotteryDates.isValidPeriod(start, end)) {
         return "Please enter valid dates and a positive guest count."
     }
@@ -80,12 +87,13 @@ suspend fun acceptSingleLotteryOffer(campsiteId: String, start: String, end: Str
 
             val reservation = mapOf("reservationId" to reservationId, "campsiteId" to campsiteId,
                 "startReservedDate" to start, "endReservedDate" to end,
-                "numOfGuests" to guests, "appPolicyRead" to false)
+                "numOfGuests" to guests, "appPolicyRead" to appPolicyRead)
             tx.update(userRef, "currentReservations", FieldValue.arrayUnion(reservation))
             tx.update(campsiteRef, "usersBooked", FieldValue.arrayUnion(userRef),
                 "lotteryWinnerList", FieldValue.arrayRemove(userRef))
             null
         }.await()
+        UserRepository().sendReservationConfirmation(uid, campsiteId, start, end)
         null
     } catch (cancelled: CancellationException) {
         throw cancelled

@@ -29,7 +29,10 @@ fun validateMultipleLotteryChoice(start: String, end: String, bookingPeriod: Str
  * @param start First reserved day, in DD/MM/YYYY format.
  * @param end Last reserved day, in DD/MM/YYYY format; dates are inclusive.
  * @param guests Number of guests, between one and the campsite capacity.
- * @param onSuccess Called after the reservation is committed.
+ * @param appPolicyRead Whether the winner confirmed the campsite rules and app policy
+ * (US 02.11.01); the reservation is refused if false.
+ * @param onSuccess Called after the reservation is committed. The winner is also
+ * sent a "Reservation confirmed" notification (US 01.05.01).
  * @param onFailure Called if validation, eligibility, or saving fails.
  */
 fun reserveMultipleLotteryCampsite(
@@ -38,9 +41,14 @@ fun reserveMultipleLotteryCampsite(
     start: String,
     end: String,
     guests: Int,
+    appPolicyRead: Boolean,
     onSuccess: () -> Unit,
     onFailure: (Exception) -> Unit
 ) {
+    if (!appPolicyRead) {
+        onFailure(IllegalArgumentException("Please confirm that you have read the campsite rules and app policy."))
+        return
+    }
     val uid = FirebaseAuth.getInstance().currentUser?.uid
     if (uid.isNullOrBlank() || lotteryId.isBlank() || campsiteId.isBlank() ||
         !MultipleLotteryDates.isValidPeriod(start, end) || guests <= 0) {
@@ -77,7 +85,7 @@ fun reserveMultipleLotteryCampsite(
         val reservation = mapOf(
             "reservationId" to reservationId, "campsiteId" to campsiteId,
             "startReservedDate" to start, "endReservedDate" to end,
-            "numOfGuests" to guests, "appPolicyRead" to false
+            "numOfGuests" to guests, "appPolicyRead" to appPolicyRead
         )
         val occupancy = mapOf(
             "reservationId" to reservationId, "userId" to uid,
@@ -87,5 +95,8 @@ fun reserveMultipleLotteryCampsite(
         tx.update(userRef, "currentReservations", FieldValue.arrayUnion(reservation))
         tx.update(lotteryRef, "lotteryWinnerList", FieldValue.arrayRemove(userRef))
         null
-    }.addOnSuccessListener { onSuccess() }.addOnFailureListener(onFailure)
+    }.addOnSuccessListener {
+        UserRepository().sendReservationConfirmation(uid, campsiteId, start, end)
+        onSuccess()
+    }.addOnFailureListener(onFailure)
 }

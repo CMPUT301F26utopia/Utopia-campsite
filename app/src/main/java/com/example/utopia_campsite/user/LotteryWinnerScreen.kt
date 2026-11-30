@@ -26,6 +26,11 @@ import com.example.utopia_campsite.owner.Campsites
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.Alignment
 
 /**
  * Displays a lottery winner's reservation opportunity.
@@ -63,6 +68,9 @@ import androidx.compose.material3.OutlinedTextField
  * given campsite ID. Returns null on success or an error message on failure.
  * When null, no choice is shown.
  * @param chosenCampsiteName The campsite the winner already chose, or null if none.
+ * @param onAccept Saves the winner's reservation from the start date, end date, guest count
+ * and whether they confirmed the campsite rules and app policy (US 02.11.01).
+ * Returns null on success or an error message on failure. When null, no accept form is shown.
  */
 @Composable
 fun LotteryWinnerScreen(
@@ -77,7 +85,7 @@ fun LotteryWinnerScreen(
     campsiteOptions: List<Campsites> = emptyList(),
     onChooseCampsite: (suspend (String) -> String?)? = null,
     chosenCampsiteName: String? = null,
-    onAccept: (suspend (String, String, Int) -> String?)? = null
+    onAccept: (suspend (String, String, Int, Boolean) -> String?)? = null
 ) {
     // Keep state separate for each campsite and lottery invitation.
     // Switching to another invitation resets this part of the UI.
@@ -100,6 +108,8 @@ fun LotteryWinnerScreen(
         var startDate by rememberSaveable { mutableStateOf("") }
         var endDate by rememberSaveable { mutableStateOf("") }
         var guests by rememberSaveable { mutableStateOf("") }
+        // US 02.11.01: the winner must confirm the rules and policy before accepting
+        var policyRead by rememberSaveable { mutableStateOf(false) }
 
 // Track the accept request and its result.
         var accepting by remember { mutableStateOf(false) }
@@ -240,6 +250,13 @@ fun LotteryWinnerScreen(
                             singleLine = true
                         )
 
+                        // US 02.11.01: confirm the campsite rules and app policy before reserving
+                        PolicyConfirmation(
+                            checked = policyRead,
+                            enabled = !accepting && !declining,
+                            onCheckedChange = { policyRead = it }
+                        )
+
                         acceptError?.let { message ->
                             Text(
                                 text = message,
@@ -248,7 +265,7 @@ fun LotteryWinnerScreen(
                         }
 
                         Button(
-                            enabled = !accepting && !declining,
+                            enabled = policyRead && !accepting && !declining,
                             onClick = {
                                 val count = guests.toIntOrNull()
 
@@ -275,7 +292,8 @@ fun LotteryWinnerScreen(
                                             val error = onAccept(
                                                 startDate.trim(),
                                                 endDate.trim(),
-                                                count
+                                                count,
+                                                policyRead
                                             )
 
                                             if (error == null) {
@@ -397,3 +415,34 @@ fun LotteryWinnerScreen(
         }
     }
 }
+
+/**
+ * Checkbox the winner ticks to confirm they have read the campsite rules and app policy
+ * before their reservation is saved (US 02.11.01). Tapping the text also toggles it.
+ * The app policy can be read from the Me tab of the profile.
+ *
+ * @param checked: whether the box is ticked
+ * @param enabled: whether the box can be changed, false while saving
+ * @param onCheckedChange: called with the new value when the box is toggled
+ */
+@Composable
+internal fun PolicyConfirmation(
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+            .testTag("policyCheckbox"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled
+        )
+        Text("I have read the campsite rules and the app policy.")
+    }
+} //end PolicyConfirmation
