@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.utopia_campsite.owner.qrGenerator
 import com.example.utopia_campsite.user.UserCampsiteRating
+import com.example.utopia_campsite.user.hasMapLocation
 import com.google.firebase.auth.FirebaseAuth
 
 /**
@@ -62,13 +63,15 @@ import com.google.firebase.auth.FirebaseAuth
  * @param onBack: called when the back button is pressed, the back button is hidden if this is null
  * @param onPostReview: called with the review text plus success/failure callbacks.
  *                      If this is null (e.g. the admin screen), reviews are shown but cannot be posted
+ * @param onViewMap: called when "View on map" is pressed; the button is hidden if this is null or the campsite has no location
  */
 @Composable
 fun CampsiteDetailsContent(
     campsite: Campsites,
     onBack: (() -> Unit)? = null,
     onPostReview: ((reviewText: String, onSuccess: () -> Unit, onFailure: (Exception) -> Unit) -> Unit)? = null,
-    onSubmitRating: ((Int, onSuccess: () -> Unit, onFailure: (Exception) -> Unit) -> Unit)? = null
+    onSubmitRating: ((Int, onSuccess: () -> Unit, onFailure: (Exception) -> Unit) -> Unit)? = null,
+    onViewMap: (() -> Unit)? = null
 ) {
     // Show the average of all ratings, or a message if the campsite has none yet
     // (average() of an empty list gives NaN)
@@ -132,6 +135,11 @@ fun CampsiteDetailsContent(
                 ) {
                     Text(text = campsite.name, style = MaterialTheme.typography.headlineSmall) // campsite name
                     Text(text = campsite.address, style = MaterialTheme.typography.bodyMedium) // location of the campsite
+                    if (onViewMap != null && hasMapLocation(campsite)) {
+                        Button(onClick = onViewMap) {
+                            Text("View on map")
+                        }
+                    }
                     Text(text = campsite.description) // description of the campsite and its amenities
                     Text(text = "Tags: ${campsite.tags.joinToString(", ")}") // all tags on one line
                     Text(text = "Max occupancy: ${campsite.maximumOccupants}") // most people the campsite can hold

@@ -64,7 +64,9 @@ fun AdminCampsiteDetailScreen(
         Box(modifier = Modifier.weight(1f)) {
             CampsiteDetailsContent(
                 campsite = shownCampsite,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() } ,
+                onViewMap = { navController.navigate("campsite/${campsite.id}/map") }
+
             )
         }
 

@@ -42,6 +42,7 @@ import com.example.utopia_campsite.owner.Owner
 import com.example.utopia_campsite.owner.OwnerCampsiteListScreen
 import com.example.utopia_campsite.owner.OwnerRepository
 import com.example.utopia_campsite.user.CampsiteDetailsScreen
+import com.example.utopia_campsite.user.CampsiteMapScreen
 import com.example.utopia_campsite.user.User
 import com.example.utopia_campsite.user.UserCampsiteFilterViewModel
 import com.example.utopia_campsite.user.UserCampsiteListScreen
@@ -246,6 +247,7 @@ fun UtopiaNavApp() {
                     campsite != null -> CampsiteDetailsScreen(
                         campsite = campsite!!,
                         onBack = { navController.popBackStack() },
+                        onViewMap = { navController.navigate("campsite/${campsite!!.id}/map") },
                         onPostReview = { reviewText, onSuccess, onFailure ->
                             CampsiteRepository().addReview(
                                 campsiteId = campsite!!.id,
@@ -960,6 +962,30 @@ fun UtopiaNavApp() {
             // SHARED ROUTES
             // ================================================================================================================================================================================
 
+            // Composable route for viewing a campsite on a map, used by entrants and admins
+            composable("campsite/{campsiteId}/map") { backStackEntry ->
+                val campsiteId = backStackEntry.arguments?.getString("campsiteId")
+                var campsite by remember { mutableStateOf<Campsites?>(null) }
+                var loadFailed by remember { mutableStateOf(false) }
+                // loads fresh from the database each time this screen opens
+                LaunchedEffect(campsiteId) {
+                    CampsiteRepository().getCampsites(
+                        onSuccess = { campsites ->
+                            val found = campsites.find { it.id == campsiteId }
+                            if (found != null) campsite = found else loadFailed = true
+                        },
+                        onFailure = { loadFailed = true }
+                    )
+                }//end launched effect
+                when {
+                    campsite != null -> CampsiteMapScreen(
+                        campsite = campsite!!,
+                        onBack = { navController.popBackStack() }
+                    )
+                    loadFailed -> Text("Campsite not found")
+                    else -> CircularProgressIndicator()
+                }
+            }
             // Composable route for a conversation between a campsite's owner and an entrant who reserved it
             // chat/{campsiteId}/{userId}: userId is the entrant, both people open the same route
             composable("chat/{campsiteId}/{userId}") { backStackEntry ->
