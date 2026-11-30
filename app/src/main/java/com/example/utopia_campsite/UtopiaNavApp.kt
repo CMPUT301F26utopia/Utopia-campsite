@@ -17,6 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -116,11 +118,14 @@ fun UtopiaNavApp() {
     val ownerRepository = remember { OwnerRepository() }
     val currentUser = FirebaseAuth.getInstance().currentUser
     val startPage = if (currentUser != null) "role_loading" else "welcome"
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(currentUser?.uid) {
         val uid = currentUser?.uid ?: return@LaunchedEffect
 
         fun openHome(role: String) {
+            // rotated before the profile loaded: this screen is gone, the new one opens the home page
+            if (lifecycleOwner.lifecycle.currentState == Lifecycle.State.DESTROYED) return
             userRole = role
             activeMode = role
 
@@ -149,9 +154,11 @@ fun UtopiaNavApp() {
                         openHome("owner")
                     },
                     onFailure = {
-                        navController.navigate("welcome") {
-                            popUpTo("role_loading") {
-                                inclusive = true
+                        if (lifecycleOwner.lifecycle.currentState != Lifecycle.State.DESTROYED) { // same as in openHome
+                            navController.navigate("welcome") {
+                                popUpTo("role_loading") {
+                                    inclusive = true
+                                }
                             }
                         }
                     }
