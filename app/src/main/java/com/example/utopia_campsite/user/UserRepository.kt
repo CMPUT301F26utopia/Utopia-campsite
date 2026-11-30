@@ -98,14 +98,15 @@ class UserRepository {
 
 
     /**
-     * Deletes a user's  current reservation in the firebase
-     * and moves it to their cancelledReservations
+     * Cancels a user's current reservation in the firebase (US 01.07.01)
+     * Moves it to their cancelledReservations, and frees the campsite in the same transaction:
+     * removes the reservation's dates from the campsite's combinedReservations, and removes
+     * the user from usersBooked unless they have another current reservation there
      * @param userId: the firebase document ID of the user (their deviceID)
      * @param reservationId: the reservation id of the reservation
-     * @param onSuccess: callback function that is called if the reservation is successfully deleted
-     * @param onFailure:  callback function that is called if the reservation is not deleted successfully
+     * @param onSuccess: callback function that is called if the reservation is successfully cancelled
+     * @param onFailure:  callback function that is called if the reservation is not cancelled successfully
      */
-
     fun deleteCurrentReservation(
         userId: String,
         reservationId: String,
@@ -114,32 +115,79 @@ class UserRepository {
     ) {
         val userDoc = db.collection("users").document(userId)
 
-        userDoc.get()
-            .addOnSuccessListener { snapshot ->
+        db.runTransaction { transaction ->
+            // every read has to happen before the first write in a transaction
+            val snapshot = transaction.get(userDoc)
+            val array = snapshot.get("currentReservations") as? List<*> //get the array field
+                ?: throw IllegalStateException("reservations field missing or wrong type")
+            val reservations = array.filterIsInstance<Map<*, *>>()
 
-                val array = snapshot.get("currentReservations") as?  List<Map<String, Any?>>  //get the array field
+            //Find the map whose "reservationId" matches
+            val target = reservations.firstOrNull { it["reservationId"] == reservationId }
+                ?: throw NoSuchElementException("Reservation $reservationId not found")
 
-                if (array == null) {
-                    onFailure(IllegalStateException("reservations field missing or wrong type"))
-                    return@addOnSuccessListener
+            val campsiteId = (target["campsiteId"] as? String).orEmpty()
+            val campsiteRef = if (campsiteId.isNotBlank()) db.collection("campsites").document(campsiteId) else null
+            val campsite = campsiteRef?.let { transaction.get(it) }
+
+            //remove the reservation and keep a record of it in cancelledReservations
+            transaction.update(
+                userDoc,
+                "currentReservations", FieldValue.arrayRemove(target),
+                "cancelledReservations", FieldValue.arrayUnion(target)
+            )
+
+            //free the campsite so the owner no longer sees the user as booked and the dates can be reserved again
+            if (campsiteRef != null && campsite != null && campsite.exists()) {
+                val updates = mutableMapOf<String, Any>()
+
+                val bookedDates = (campsite.get("combinedReservations") as? List<*>).orEmpty()
+                    .filter { (it as? Map<*, *>)?.get("reservationId") == reservationId }
+                    .filterNotNull()
+                if (bookedDates.isNotEmpty()) {
+                    updates["combinedReservations"] = FieldValue.arrayRemove(*bookedDates.toTypedArray())
                 }
 
-                val target = array.firstOrNull { it["reservationId"] == reservationId } //Find the map whose "reservationId" matches
-
-                if (target == null) {
-                    onFailure(NoSuchElementException("Reservation $reservationId not found"))
-                    return@addOnSuccessListener
+                // usersBooked holds user references (older campsites may hold plain IDs)
+                val stillBookedHere = reservations.any { it !== target && it["campsiteId"] == campsiteId }
+                if (!stillBookedHere) {
+                    updates["usersBooked"] = FieldValue.arrayRemove(userDoc, userId)
                 }
-                //remove the reservation and keep a record of it in cancelledReservations in one write
-                userDoc.update(
-                    "currentReservations", FieldValue.arrayRemove(target),
-                    "cancelledReservations", FieldValue.arrayUnion(target)
-                )
-                    .addOnSuccessListener { onSuccess() }
-                    .addOnFailureListener { onFailure(it) }
-            }
+
+                if (updates.isNotEmpty()) {
+                    transaction.update(campsiteRef, updates)
+                }
+            } //end if
+            null
+        }
+            .addOnSuccessListener { onSuccess() }
             .addOnFailureListener { onFailure(it) }
     } //end deleteCurrentReservation
+
+
+    /**
+     * Sends a user a "Reservation confirmed" notification (US 01.05.01)
+     * Loads the user first, since NotificationRepository skips anyone who turned notifications off
+     * @param userId: the firebase document ID of the user (their deviceID)
+     * @param campsiteId: the campsite that was reserved
+     * @param start: the first reserved day, DD/MM/YYYY
+     * @param end: the last reserved day, DD/MM/YYYY
+     */
+    fun sendReservationConfirmation(userId: String, campsiteId: String, start: String, end: String) {
+        getUser(
+            userId = userId,
+            onSuccess = { user ->
+                NotificationRepository().send(
+                    ownerId = "", // the app sends the confirmation, not an owner
+                    campsiteId = campsiteId,
+                    title = "Reservation confirmed",
+                    body = "Your reservation from $start to $end is confirmed.",
+                    recipients = listOf(user)
+                )
+            },
+            onFailure = {} // the reservation is saved either way
+        )
+    } //end sendReservationConfirmation
 
 
     /**

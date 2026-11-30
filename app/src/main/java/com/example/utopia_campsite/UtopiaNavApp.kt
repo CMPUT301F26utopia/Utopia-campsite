@@ -476,7 +476,9 @@ fun UtopiaNavApp() {
                     }
 
                     // shared lotteries are also combined, but use the campsite-choice screen below
-                    isLotteryWinner == true && isCombinedLottery == true && !campsite!!.isSharedLottery() -> {
+                    // only shared lotteries have member owners; isSharedLottery() is also true for
+                    // combined lotteries (both have campsiteIds), so it can't tell them apart here
+                    isLotteryWinner == true && isCombinedLottery == true && campsite!!.memberOwnerIds.isEmpty() -> {
                         MultipleLotteryWinnerScreen(
                             lotteryId = campsiteId!!,
                             onBack = { navController.popBackStack() }
@@ -498,12 +500,13 @@ fun UtopiaNavApp() {
                                 CampsiteRepository().declineLotteryOffer(campsite!!.id)
                             },
                             onAccept = if (!campsite!!.isSharedLottery()) {
-                                { start, end, guests ->
+                                { start, end, guests, appPolicyRead ->
                                     acceptSingleLotteryOffer(
                                         campsite!!.id,
                                         start,
                                         end,
-                                        guests
+                                        guests,
+                                        appPolicyRead
                                     )
                                 }
                             } else null,
