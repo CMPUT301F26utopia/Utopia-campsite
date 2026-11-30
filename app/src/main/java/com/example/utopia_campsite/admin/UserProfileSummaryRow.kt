@@ -2,8 +2,6 @@
  * Shows the summary of one user profile
  * full name and role
  * shows remove profile button to remove profile
- * Outstanding Issues:
- * firebase delete not implemented
  */
 
 package com.example.utopia_campsite.admin
@@ -120,4 +118,4 @@ fun UserProfileSummaryRow(user: User, onRemoveClick : (User) -> Unit) {
             )
         }
     } //end row
-} //end OwnerProfileSummaryRow
+} //end UserProfileSummaryRow

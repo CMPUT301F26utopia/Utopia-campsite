@@ -1,8 +1,5 @@
 /**
  displays all profiles in a list
-
- Outstanding issues:
- firebase delete not implemented
  */
 package com.example.utopia_campsite.admin
 
@@ -46,21 +43,29 @@ import androidx.core.app.OnMultiWindowModeChangedProvider
 import coil3.compose.AsyncImage
 import com.example.utopia_campsite.owner.Campsites
 import com.example.utopia_campsite.owner.Owner
+import com.example.utopia_campsite.owner.OwnerRepository
 import com.example.utopia_campsite.owner.UserBookedSummaryRow
 import com.example.utopia_campsite.user.User
+import com.example.utopia_campsite.user.UserRepository
 import com.example.utopia_campsite.user.UserReservationSummaryRow
 
 @Composable
-fun AllProfilesScreen(ownersList: MutableList<Owner>, usersList: MutableList<User>) {
+fun AllProfilesScreen(
+    ownersList: MutableList<Owner>,
+    usersList: MutableList<User>,
+    adminsList: MutableList<User>) {
 
     val ownersListDisplayed = remember { mutableStateListOf<Owner>() }
     val usersListDisplayed = remember { mutableStateListOf<User>() }
+    val adminsListDisplayed = remember { mutableStateListOf<User>() }
 
-    //next 4 lines is copying both lists for ui display
+    //next 6 lines is copying all lists for ui display
     ownersListDisplayed.clear()
     ownersListDisplayed.addAll(ownersList)
     usersListDisplayed.clear()
     usersListDisplayed.addAll(usersList)
+    adminsListDisplayed.clear()
+    adminsListDisplayed.addAll(adminsList)
 
     LazyColumn(
         modifier = Modifier
@@ -74,6 +79,12 @@ fun AllProfilesScreen(ownersList: MutableList<Owner>, usersList: MutableList<Use
                onRemoveClick = {
                    ownersListDisplayed.remove(it) //updates ui
                    ownersList.remove(it) //remove owner locally
+                   //code below deletes the owner in firebase
+                   OwnerRepository().deleteOwner(
+                       owner,
+                       onSuccess = {},
+                       onFailure = {}
+                   )
                }
            )
         }
@@ -83,7 +94,29 @@ fun AllProfilesScreen(ownersList: MutableList<Owner>, usersList: MutableList<Use
                 user,
                 onRemoveClick = {
                     usersListDisplayed.remove(it) //updates ui
-                    usersListDisplayed.remove(it) //remove user locally
+                    usersList.remove(it) //remove user locally
+                    // code below deletes the user in firebase
+                    UserRepository().deleteUser(
+                        user.deviceID,
+                        onSuccess = {},
+                        onFailure = {}
+                    )
+                }
+            )
+        }
+
+        items(adminsListDisplayed) { admin ->
+            AdminProfileSummaryRow(
+                admin,
+                onRemoveClick = {
+                    adminsListDisplayed.remove(it) //updates ui
+                    adminsList.remove(it) //remove admin locally
+                    //code below deletes the admin in firebase, also uses delete user since admin is saved in user collections
+                    UserRepository().deleteUser(
+                        admin.deviceID,
+                        onSuccess = {},
+                        onFailure = {}
+                    )
                 }
             )
         }
