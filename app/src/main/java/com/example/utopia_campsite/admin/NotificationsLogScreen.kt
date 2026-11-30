@@ -86,13 +86,14 @@ fun AdminNotificationCard (
             )
 
             Text(
-                text = "To: ${user!!.firstName} ${user.lastName}",
+                // user/owner may be null: lists still loading, or account was deleted
+                text = "To: ${user?.let { "${it.firstName} ${it.lastName}" } ?: "Unknown user"}",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
             )
 
             Text(
-                text = "From: ${owner!!.firstName} ${owner.lastName}",
+                text = "From: ${owner?.let { "${it.firstName} ${it.lastName}" } ?: "Unknown owner"}",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
             )
