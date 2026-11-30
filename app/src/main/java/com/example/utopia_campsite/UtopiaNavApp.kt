@@ -72,7 +72,7 @@ import com.example.utopia_campsite.owner.SharedLotteryRepository
 import com.example.utopia_campsite.owner.SharedLotteryRules
 import com.example.utopia_campsite.owner.isSharedLottery
 import com.example.utopia_campsite.user.MultipleLotteryWinnerScreen
-
+import com.example.utopia_campsite.user.acceptSingleLotteryOffer
 /**
  * Defines the navigation routes between the application's screens
  * Initializes a shared campsite filtering ViewModel for the filter and results screens
@@ -487,6 +487,16 @@ fun UtopiaNavApp() {
                             onDecline = {
                                 CampsiteRepository().declineLotteryOffer(campsite!!.id)
                             },
+                            onAccept = if (!campsite!!.isSharedLottery()) {
+                                { start, end, guests ->
+                                    acceptSingleLotteryOffer(
+                                        campsite!!.id,
+                                        start,
+                                        end,
+                                        guests
+                                    )
+                                }
+                            } else null,
                             // US 02.04.02: a shared lottery winner chooses which campsite to stay at
                             campsiteOptions = SharedLotteryRules.availableChoices(campsite!!, allCampsites),
                             onChooseCampsite = if (campsite!!.isSharedLottery()) {

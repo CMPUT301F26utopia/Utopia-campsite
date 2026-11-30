@@ -48,7 +48,7 @@ class LotteryWinnerScreenTest {
         }
 
         composeTestRule
-            .onNodeWithText("Available reservation dates")
+            .onNodeWithText("Booking period")
             .assertIsDisplayed()
 
         composeTestRule
@@ -79,7 +79,7 @@ class LotteryWinnerScreenTest {
         }
 
         composeTestRule
-            .onNodeWithText("There are no remaining dates available.")
+            .onNodeWithText("No booking period is available.")
             .assertIsDisplayed()
     }
 

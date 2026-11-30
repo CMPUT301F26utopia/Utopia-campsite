@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.example.utopia_campsite.owner.Campsites
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import androidx.compose.material3.OutlinedTextField
 
 /**
  * Displays a lottery winner's reservation opportunity.
@@ -75,7 +76,8 @@ fun LotteryWinnerScreen(
     loadError: String? = null,
     campsiteOptions: List<Campsites> = emptyList(),
     onChooseCampsite: (suspend (String) -> String?)? = null,
-    chosenCampsiteName: String? = null
+    chosenCampsiteName: String? = null,
+    onAccept: (suspend (String, String, Int) -> String?)? = null
 ) {
     // Keep state separate for each campsite and lottery invitation.
     // Switching to another invitation resets this part of the UI.
@@ -94,6 +96,15 @@ fun LotteryWinnerScreen(
         var chosenName by rememberSaveable { mutableStateOf(chosenCampsiteName) }
         var choosing by remember { mutableStateOf(false) }
         var chooseError by remember { mutableStateOf<String?>(null) }
+        // Information entered by the winner.
+        var startDate by rememberSaveable { mutableStateOf("") }
+        var endDate by rememberSaveable { mutableStateOf("") }
+        var guests by rememberSaveable { mutableStateOf("") }
+
+// Track the accept request and its result.
+        var accepting by remember { mutableStateOf(false) }
+        var accepted by rememberSaveable { mutableStateOf(false) }
+        var acceptError by remember { mutableStateOf<String?>(null) }
         // Runs the suspend callback without blocking the UI.
         // The coroutine is cancelled when this part of the UI is removed.
         val scope = rememberCoroutineScope()
@@ -106,7 +117,7 @@ fun LotteryWinnerScreen(
         ) {
             TextButton(
                 onClick = onBack,
-                enabled = !declining,
+                enabled = !declining && !accepting,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
             ) {
                 Text("Back")
@@ -121,6 +132,9 @@ fun LotteryWinnerScreen(
 
             // Show one screen state at a time.
             when {
+                accepted -> {
+                    Text("Reservation confirmed. View it in Current Reservations.")
+                }
                 declined -> { Text("You have declined this reservation opportunity.") }
                 isLoading -> { Text("Loading your lottery opportunity...") }
 
@@ -188,16 +202,100 @@ fun LotteryWinnerScreen(
 
                     // US 01.04.01:
                     // Display the remaining dates supplied by the caller.
-                    Text(
-                        text = "Available reservation dates",
+                    Text(text = "Booking period",
                         style = MaterialTheme.typography.titleMedium
                     )
 
                     if (availableDates.isEmpty()) {
-                        Text("There are no remaining dates available.")
+                        Text("No booking period is available.")
                     } else {
                         availableDates.forEach { date ->
                             Text(date)
+                        }
+                    }
+                    if (onAccept != null) {
+                        Text("Availability is checked when you accept.")
+
+                        OutlinedTextField(
+                            value = startDate,
+                            onValueChange = { startDate = it },
+                            label = { Text("Start date (DD/MM/YYYY)") },
+                            enabled = !accepting && !declining,
+                            singleLine = true
+                        )
+
+                        OutlinedTextField(
+                            value = endDate,
+                            onValueChange = { endDate = it },
+                            label = { Text("End date (DD/MM/YYYY)") },
+                            enabled = !accepting && !declining,
+                            singleLine = true
+                        )
+
+                        OutlinedTextField(
+                            value = guests,
+                            onValueChange = { guests = it },
+                            label = { Text("Number of guests") },
+                            enabled = !accepting && !declining,
+                            singleLine = true
+                        )
+
+                        acceptError?.let { message ->
+                            Text(
+                                text = message,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        Button(
+                            enabled = !accepting && !declining,
+                            onClick = {
+                                val count = guests.toIntOrNull()
+
+                                val validation = if (count == null) {
+                                    "Enter a positive whole number of guests."
+                                } else {
+                                    validateMultipleLotteryChoice(
+                                        startDate.trim(),
+                                        endDate.trim(),
+                                        campsite.bookingDate,
+                                        count,
+                                        campsite.maximumOccupants.toLong()
+                                    )
+                                }
+
+                                if (validation != null) {
+                                    acceptError = validation
+                                } else if (count != null) {
+                                    accepting = true
+                                    acceptError = null
+
+                                    scope.launch {
+                                        try {
+                                            val error = onAccept(
+                                                startDate.trim(),
+                                                endDate.trim(),
+                                                count
+                                            )
+
+                                            if (error == null) {
+                                                accepted = true
+                                            } else {
+                                                acceptError = error
+                                            }
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            acceptError =
+                                                "Unable to save reservation. Please try again."
+                                        } finally {
+                                            accepting = false
+                                        }
+                                    }
+                                }
+                            }
+                        ) {
+                            Text(if (accepting) "Saving..." else "Accept Offer")
                         }
                     }
 
@@ -213,7 +311,7 @@ fun LotteryWinnerScreen(
                     // Open a confirmation dialog before submitting a decline.
                     // Winners can decline even when no dates remain.
                     Button(
-                        enabled = !declining,
+                        enabled = !declining && !accepting,
                         onClick = { showConfirmation = true }
                     ) {
                         Text(
