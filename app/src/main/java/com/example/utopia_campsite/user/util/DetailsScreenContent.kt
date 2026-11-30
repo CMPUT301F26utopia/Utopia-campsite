@@ -9,6 +9,7 @@
 
 package com.example.utopia_campsite.user.util
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -187,7 +188,8 @@ fun CampsiteDetailsContent(
                         Button(
                             onClick = {
                                 showQrCode = true
-                            }
+                            },
+                            modifier = Modifier.testTag("generateQR")
                         ) {
                             Text("Generate QR Code")
                         }
@@ -218,6 +220,7 @@ fun CampsiteDetailsContent(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
                                         .padding(16.dp)
+                                        .testTag("closeQr")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
@@ -229,7 +232,8 @@ fun CampsiteDetailsContent(
                     }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
+                            .clickable { checkedState = !checkedState },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(

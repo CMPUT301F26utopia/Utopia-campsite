@@ -37,11 +37,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -170,6 +178,8 @@ fun OwnerCampsiteListScreen(
     var submittedQuery by remember{ mutableStateOf("") }
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Active Reservations", "Past Reservations", "Cancelled Reservations")
+    var showQrScanner by remember { mutableStateOf(false) }
+    var showQrFailedAlert by remember { mutableStateOf(false) }
 
     LaunchedEffect(owner.deviceID, owner.postedCampsitesId.toList()) {
         repository.getOwnerCampsites(
@@ -214,17 +224,71 @@ fun OwnerCampsiteListScreen(
                 }
             },
             trailingIcon = {
-                IconButton(onClick = onFilterClick) {
-
-                    Icon(
-                        imageVector = Icons.Default.FilterAlt,
-                        contentDescription = "Filter Icon"
-                    )
+                Row {
+                    IconButton(onClick = { showQrScanner = true }) {
+                        Icon(
+                            imageVector = Icons.Default.QrCodeScanner,
+                            contentDescription = "Scan QR Code"
+                        )
+                    }
+                    IconButton(onClick = onFilterClick) {
+                        Icon(
+                            imageVector = Icons.Default.FilterAlt,
+                            contentDescription = "Filter Icon"
+                        )
+                    }
                 }
             },
             singleLine = true
 
         )
+
+        if (showQrScanner) {
+            Dialog(
+                onDismissRequest = { showQrScanner = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false)
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    qrScanner(
+                        onScanResult = { scannedText ->
+                            showQrScanner = false
+                            val matched = campsites.find { it.id == scannedText }
+                            if (matched != null) {
+                                onCampsiteClick(matched)
+                            } else {
+                                showQrFailedAlert = true
+                            }
+                        }
+                    )
+                    IconButton(
+                        onClick = { showQrScanner = false },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(16.dp)
+                            .testTag("closeQrScanner")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close Scanner",
+                            tint = Color.White
+                        )
+                    }
+                }
+            }
+        }
+
+        if (showQrFailedAlert) {
+            AlertDialog(
+                onDismissRequest = { showQrFailedAlert = false },
+                title = { Text(text = "Error") },
+                text = { Text("Campsite not found.") },
+                confirmButton = {
+                    TextButton(onClick = { showQrFailedAlert = false }) {
+                        Text("Dismiss")
+                    }
+                }
+            )
+        }
 
         Spacer(modifier = modifier.padding(16.dp))
         Row(
