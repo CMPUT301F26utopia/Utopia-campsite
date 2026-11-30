@@ -5,13 +5,21 @@
 package com.example.utopia_campsite.owner
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -23,10 +31,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.utopia_campsite.user.UserRepository
 import com.google.firebase.auth.FirebaseAuth
 
@@ -62,6 +73,7 @@ fun CampsiteScreens(
     var editingLottery by rememberSaveable(campsite.id) { mutableStateOf(false) }
     var lotteryError by remember { mutableStateOf<String?>(null) }
     var showNotificationDialog by remember { mutableStateOf(false)}
+    var showQrCode by remember { mutableStateOf(false) }
 
     // Keep the displayed details updated after a successful save.
     var displayedCampsite by remember(campsite) { mutableStateOf(campsite) }
@@ -162,6 +174,49 @@ fun CampsiteScreens(
                     showNotificationDialog = true
                 }
             ) { Text("Send Notification") }
+
+            Button(
+                onClick = {
+                    showQrCode = true
+                }
+            ) {
+                Text("Generate QR Code")
+            }
+
+            if (showQrCode) {
+                Dialog(
+                    onDismissRequest = { showQrCode = false },
+                    properties = DialogProperties(usePlatformDefaultWidth = false)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(350.dp)
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                qrGenerator(campsite.id)
+                            }
+                        }
+                        IconButton(
+                            onClick = { showQrCode = false },
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(16.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Close QR Code"
+                            )
+                        }
+                    }
+                }
+            }
 
             if (showNotificationDialog) {
                 var title by remember { mutableStateOf("") }

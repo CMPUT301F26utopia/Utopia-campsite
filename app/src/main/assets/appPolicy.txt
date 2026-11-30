@@ -1,19 +1,161 @@
-Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+# Utopia Campsite – App Policy and Guidelines
 
-Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+## 1. Purpose
 
-Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+Utopia Campsite is a campsite reservation platform designed to provide users with fair, accessible, and convenient opportunities to reserve campsites through a lottery-based system.
 
-Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+By using this application, users agree to follow the policies and guidelines outlined below to maintain a safe, respectful, and fair environment for everyone.
 
-Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+## 2. User Responsibilities
 
-Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+All users of Utopia Campsite must:
 
-Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+- Provide accurate and truthful personal information.
+- Treat other users, campsite owners, and administrators with respect.
+- Use the application only for its intended purposes.
+- Refrain from fraudulent, illegal, discriminatory, or abusive activities.
+- Respect the privacy and personal information of other users.
+- Avoid exploiting application vulnerabilities or manipulating the reservation system.
 
-Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+## 3. Lottery and Waiting List Policy
 
-Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+Utopia Campsite aims to provide fair reservation opportunities through a randomized lottery system.
 
-Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus ex sapien vitae pellentesque sem placerat. In id cursus mi pretium tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. Pulvinar vivamus fringilla lacus nec metus bibendum egestas. Iaculis massa nisl malesuada lacinia integer nunc posuere. Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora torquent per conubia nostra inceptos himenaeos.
+- Entrants may join or leave a waiting list during the applicable registration period.
+- Entrants must not create duplicate profiles or manipulate the system to increase their chances of selection.
+- Lottery winners are randomly selected after the registration period ends.
+- Joining a waiting list does not guarantee selection or a campsite reservation.
+- Winning a lottery provides an opportunity to reserve a campsite, rather than guaranteeing specific dates.
+- Reservations following lottery selection are available on a first-come, first-served basis.
+- Selected entrants may decline their reservation opportunity.
+
+Any attempt to interfere with the fairness of the lottery system is strictly prohibited.
+
+## 4. Reservation and Cancellation Policy
+
+Entrants are responsible for reviewing campsite details, availability, pricing, occupancy limits, rules, and cancellation policies before confirming a reservation.
+
+- Entrants must acknowledge the campsite's rules and policies before confirming a reservation.
+- Entrants must not exceed the maximum occupancy of a campsite.
+- Entrants may cancel their reservations through the application.
+- Campsite owners may reject reservations when necessary, including for safety concerns, emergencies, or campsite unavailability.
+- Refund eligibility and conditions are subject to the applicable campsite's cancellation policy.
+- Users are responsible for reviewing their reservation and cancellation statuses.
+
+## 5. Campsite Owner Responsibilities
+
+Campsite owners must:
+
+- Provide accurate campsite descriptions, locations, prices, amenities, and availability.
+- Clearly communicate campsite rules and cancellation policies.
+- Upload appropriate and relevant promotional images.
+- Maintain accurate reservation and lottery information.
+- Treat all entrants fairly and without discrimination.
+- Avoid manipulating lottery results or providing unfair advantages to particular entrants.
+- Communicate reservation changes and cancellations responsibly.
+- Ensure they have permission to advertise and manage the campsites they list.
+
+Campsite owners who violate these policies may have their listings or profiles removed by an administrator.
+
+## 6. Reviews and Ratings
+
+Users are encouraged to provide honest and constructive feedback about campsites.
+
+Reviews and ratings must not contain:
+
+- False or deliberately misleading information.
+- Offensive, discriminatory, or threatening language.
+- Harassment or personal attacks.
+- Private or confidential information about other individuals.
+- Spam, unrelated advertisements, or promotional content.
+- Manipulated ratings intended to unfairly improve or damage a campsite's reputation.
+
+Administrators reserve the right to remove reviews and ratings that violate these guidelines.
+
+## 7. Images and Uploaded Content
+
+All images uploaded to the application must be appropriate and relevant to their intended purpose.
+
+Users must not upload content that:
+
+- Contains offensive, explicit, or discriminatory material.
+- Violates another individual's privacy.
+- Infringes upon intellectual property rights.
+- Misrepresents a campsite or an individual's identity.
+- Promotes illegal or harmful activities.
+
+Administrators may remove images that violate this policy.
+
+## 8. Messaging and Communication
+
+The messaging feature is intended to facilitate reservation-related communication between entrants and campsite owners.
+
+Users must not use the messaging system to:
+
+- Harass, threaten, or discriminate against others.
+- Distribute spam or unsolicited advertisements.
+- Request unnecessary sensitive personal information.
+- Conduct fraudulent or illegal activities.
+
+Messages from campsite owners to entrants may be reviewed by administrators for moderation and policy enforcement.
+
+## 9. Privacy and Data Usage
+
+Utopia Campsite uses Firebase services to support application functionality and data storage.
+
+Information processed by the application may include:
+
+- Name, email address, and phone number.
+- Device identifiers.
+- Profile images.
+- Reservation and lottery participation history.
+- Campsite details and geographical locations.
+- Reviews and ratings.
+- Messages and notification records.
+
+This information is used to facilitate reservations, manage lotteries, maintain user profiles, support communication, and administer the application.
+
+Entrants may update their personal information, manage their profile images, delete their profiles, and opt out of receiving notifications.
+
+Authorized administrators may access relevant information for application management, moderation, and policy enforcement.
+
+Users must not collect, distribute, or misuse the personal information of other users without authorization.
+
+## 10. Notifications
+
+The application provides notifications regarding lottery results, reservations, cancellations, and other relevant campsite updates.
+
+Entrants may opt out of receiving notifications through their application settings. Users who disable notifications are responsible for manually checking their lottery results and reservation statuses.
+
+Campsite owners must use notifications responsibly and only for relevant campsite and reservation purposes.
+
+## 11. Administrative Moderation
+
+Administrators are responsible for maintaining a safe, fair, and respectful application environment.
+
+Administrators may take the following actions when users violate application policies:
+
+- Remove inappropriate images.
+- Remove misleading or inappropriate campsite listings.
+- Remove reviews and ratings that violate application guidelines.
+- Remove user profiles.
+- Remove campsite owners who violate application policies.
+- Review notification records and campsite owner message logs.
+
+Administrative privileges must not be used to obtain an unfair advantage when participating in lotteries or reserving campsites.
+
+## 12. Safety and Liability
+
+Users are responsible for reviewing campsite conditions, weather advisories, safety warnings, and applicable campsite regulations before travelling.
+
+Utopia Campsite does not guarantee campsite availability, lottery selection, or the accuracy of information independently provided by campsite owners.
+
+Users must comply with applicable laws, environmental regulations, and campsite safety requirements during their stay.
+
+## 13. Changes to This Policy
+
+Utopia Campsite may update these policies and guidelines to reflect changes in application functionality, safety requirements, and community standards.
+
+Users are encouraged to review the policy periodically.
+
+By continuing to use Utopia Campsite, users agree to comply with the applicable app policies and guidelines.
