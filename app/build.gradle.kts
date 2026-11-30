@@ -87,7 +87,6 @@ dependencies {
     implementation(libs.play.services.base)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
@@ -95,11 +94,11 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     androidTestImplementation("io.mockk:mockk-android:1.13.13")
-    androidTestImplementation("io.mockk:mockk-android:1.13.13")
     testImplementation(platform(libs.androidx.compose.bom))
-    testImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("org.robolectric:robolectric:4.14.1")
     testImplementation("io.mockk:mockk:1.13.13")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
 }
 
 tasks.matching { it.name.contains("AarMetadata") }.configureEach {

@@ -9,6 +9,9 @@ import org.junit.Test
 import com.example.utopia_campsite.owner.Notification
 import com.example.utopia_campsite.owner.Owner
 import com.example.utopia_campsite.user.User
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
+
 
 /**
  * UI tests for NotificationsLogScreen and AdminNotificationCard.
@@ -104,9 +107,9 @@ class AdminAllNotificationsScreenTest {
             "From: Jane Smith"
         ).assertIsDisplayed()
 
-        composeTestRule.onNodeWithText(
+        composeTestRule.onAllNodesWithText(
             "To: John Doe"
-        ).assertDoesNotExist()
+        ).assertCountEquals(0)
     }
 
     // Test 3: Notification is displayed when owner is null
