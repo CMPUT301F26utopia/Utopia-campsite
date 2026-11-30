@@ -212,11 +212,13 @@ class CampsiteRepository{
     } //end addCampsite
 
     /**
-     * Adds a user to a campsite's lottery waitlist in Firebase Firestore
-     * @param campsiteId: campsite firestore id
-     * @param userId: user firestore id
-     * @param onSuccess: callback function called when updated
-     * @param onFailure: callback function called on error
+     * Adds a user to a campsite's lottery waitlist.
+     * Checks the current capacity in a Firestore transaction.
+     *
+     * @param campsiteId the campsite's Firestore document ID
+     * @param userId the entrant's user ID
+     * @param onSuccess called when the entrant has joined
+     * @param onFailure called when joining fails or capacity is full
      */
     fun joinWaitlist(
         campsiteId: String,
@@ -224,13 +226,40 @@ class CampsiteRepository{
         onSuccess: () -> Unit = {},
         onFailure: (Exception) -> Unit = {}
     ) {
-        if (campsiteId.isBlank() || userId.isBlank()) return
+        if (campsiteId.isBlank() || userId.isBlank()) {
+            onFailure(IllegalArgumentException("Invalid campsite or user ID"))
+            return
+        }
         try {
+            val campsiteRef = db.collection("campsites").document(campsiteId)
             val userRef = db.collection("users").document(userId)
-            db.collection("campsites").document(campsiteId)
-                .update("lotteryWaitlist", FieldValue.arrayUnion(userRef))
+
+            db.runTransaction { transaction ->
+                val snapshot = transaction.get(campsiteRef)
+                if (!snapshot.exists()) {
+                    throw IllegalStateException("Campsite not found.")
+                }
+                val waitlist = snapshot.get("lotteryWaitlist") as? List<*> ?: emptyList<Any>()
+                val alreadyJoined = waitlist.any { it == userRef || it == userId }
+                if (!alreadyJoined) {
+                    val capacity = snapshot.getLong("waitlistCapacity")
+
+                    if (capacity != null && waitlist.size >= capacity) {
+                        throw IllegalStateException("The waitlist is full.")
+                    }
+
+                    transaction.update(
+                        campsiteRef,
+                        "lotteryWaitlist",
+                        FieldValue.arrayUnion(userRef)
+                    )
+                }
+
+                null
+            }
                 .addOnSuccessListener { onSuccess() }
                 .addOnFailureListener { onFailure(it) }
+
         } catch (e: Exception) {
             onFailure(e)
         }

@@ -100,6 +100,8 @@ fun CampsiteDetailsContent(
     var isJoined by remember(campsite, currentUserId) {
         mutableStateOf(campsite.lotteryWaitlist.contains(currentUserId) || (user.deviceID.isNotEmpty() && campsite.lotteryWaitlist.contains(user.deviceID)))
     }
+    var joinError by remember { mutableStateOf<String?>(null) }
+    var isJoining by remember { mutableStateOf(false) }
     var showQrCode by remember { mutableStateOf(false) }
 
     val isWithinRegistration = remember(campsite.registrationDate) {
@@ -289,15 +291,36 @@ fun CampsiteDetailsContent(
             } else {
                 Button(
                     onClick = {
-                        user.joinLottery(campsite)
-                        isJoined = true
+                        isJoining = true
+                        joinError = null
+
+                        user.joinLottery(
+                            campsite = campsite,
+                            onSuccess = {
+                                isJoined = true
+                                isJoining = false
+                            },
+                            onFailure = { exception ->
+                                joinError = exception.message
+                                    ?: "Unable to join lottery."
+                                isJoining = false
+                            }
+                        )
                     },
-                    enabled = checkedState
+                    enabled = checkedState && !isJoining
                 ) {
-                    Text(text = "Join Lottery")
+                    Text(if (isJoining) "Joining..." else "Join Lottery")
                 }
             }
         } } else { Text("Cannot join lottery unless within registration period.") }
+
+                    joinError?.let { message ->
+                        Text(
+                            text = message,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("joinLotteryError")
+                        )
+                    }
 
                     if (onPostReview != null) {
                         OutlinedTextField(

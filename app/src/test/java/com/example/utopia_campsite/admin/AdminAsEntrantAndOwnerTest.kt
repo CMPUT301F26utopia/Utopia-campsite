@@ -44,10 +44,13 @@ class AdminAsEntrantAndOwnerTest {
 
     @Test
     fun testAdminCanJoinLottery() {
-        admin.joinLottery(campsite)
-
-        assertTrue(campsite.lotteryWaitlist.contains("admin_001"))
-        assertEquals(3, campsite.lotteryWaitlist.size)
+        val sampleCampsite = campsite.copy(
+            id = "",
+            lotteryWaitlist = campsite.lotteryWaitlist.toMutableList()
+        )
+        admin.joinLottery(sampleCampsite)
+        assertTrue(sampleCampsite.lotteryWaitlist.contains("admin_001"))
+        assertEquals(3, sampleCampsite.lotteryWaitlist.size)
     }//end testAdminCanJoinLottery
 
     @Test
