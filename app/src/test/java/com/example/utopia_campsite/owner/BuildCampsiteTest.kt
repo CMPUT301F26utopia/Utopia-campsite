@@ -101,4 +101,22 @@ class BuildCampsiteTest {
         // This campsite has 2 lottery winners.
         assertNull(mockBuild(waitlistCapacity = 1))
     }
+
+    @Test
+    fun buildCampsite_zeroCapacity_returnsNull() {
+        assertNull(mockBuild(waitlistCapacity = 0))
+    }
+
+    @Test
+    fun buildCampsite_negativeCapacity_returnsNull() {
+        assertNull(mockBuild(waitlistCapacity = -1))
+    }
+
+    @Test
+    fun buildCampsite_capacityEqualToWinners_isValid() {
+        val campsite = mockBuild(waitlistCapacity = 2)
+
+        assertNotNull(campsite)
+        assertEquals(2, campsite!!.waitlistCapacity)
+    }
 }

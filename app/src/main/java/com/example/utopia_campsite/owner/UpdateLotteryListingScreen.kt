@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -21,6 +22,12 @@ import java.util.Locale
 // Validates dates in DD/MM/YYYY format.
 private val DATE_FORMAT = Regex("""\d{2}/\d{2}/\d{4}""")
 
+/**
+ * Parses a date using the DD/MM/YYYY format.
+ *
+ * @param date the date string to validate and parse
+ * @return the parsed date, or null if the date is invalid
+ */
 private fun parseDate(date: String): Date? {
     if (!DATE_FORMAT.matches(date)) return null
 
@@ -167,6 +174,7 @@ fun UpdateLotteryListingScreen(
             isError = lotteryWinners.isNotEmpty() && !validWinners,
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
+                .testTag("lotteryWinnersInput")
         )
 
         OutlinedTextField(
@@ -180,6 +188,7 @@ fun UpdateLotteryListingScreen(
             isError = !validCapacity,
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
+                .testTag("lotteryCapacityInput")
         )
 
         // Existing waitlist is not modified by this form.
@@ -281,6 +290,7 @@ fun UpdateLotteryListingScreen(
             },
             enabled = canSave,
             modifier = Modifier.fillMaxWidth()
+                .testTag("saveLotteryButton")
         ) {
             Text("Save Changes")
         }

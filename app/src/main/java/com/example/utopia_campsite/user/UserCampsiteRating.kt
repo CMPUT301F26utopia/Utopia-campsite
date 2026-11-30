@@ -31,9 +31,9 @@ import androidx.compose.ui.unit.dp
 /**
  * Allows a user to give a rating for a Campsite Listing
  *
- * @param modifier: modifiying for UI compose elements
- * @Param onDismiss: callback for when user cancels their rating
- * @Param onSubmit: Callback for when user confirms their rating
+ * @param modifier: modifying for UI compose elements
+ * @param onDismiss: callback for when user cancels their rating
+ * @param onSubmit: Callback for when user confirms their rating supplying the integer value
  */
 @OptIn(ExperimentalMaterial3Api::class) // Needed as BasicAlertDialog is experimental and may change
 @Composable
@@ -103,7 +103,10 @@ fun UserCampsiteRating(
         }
     }
 }
-
+/**
+ * Preview method to showcase the screen (does not work, the method calls the firebase)
+ *
+ * */
 @Preview(showBackground = true)
 @Composable
 fun CampsiteRatingPreview() {
