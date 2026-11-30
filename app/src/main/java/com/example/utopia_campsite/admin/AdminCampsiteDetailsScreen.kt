@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -62,7 +64,9 @@ fun AdminCampsiteDetailScreen(
         Box(modifier = Modifier.weight(1f)) {
             CampsiteDetailsContent(
                 campsite = shownCampsite,
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() } ,
+                onViewMap = { navController.navigate("campsite/${campsite.id}/map") }
+
             )
         }
 
@@ -129,12 +133,12 @@ fun AdminCampsiteDetailScreen(
                         onFailure = { errorMessage = "Could not delete campsite" }
 
                     )
-                }) {
+                }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                     Text("Delete")
                 } // end button
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
+                TextButton(onClick = { showDeleteDialog = false }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
                     Text("Cancel")
                 } // end button
             }

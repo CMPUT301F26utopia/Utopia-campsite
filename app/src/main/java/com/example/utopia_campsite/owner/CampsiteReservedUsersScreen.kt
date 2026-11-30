@@ -32,10 +32,12 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -266,13 +268,15 @@ onMessageClick: ((userId: String) -> Unit)? = null // opens the chat with a book
                         showCancelDialog = false
 
                     },
-                    modifier = Modifier.testTag("confirmDeleteButton")
+                    modifier = Modifier.testTag("confirmDeleteButton"),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
                 ) { Text("Delete") }
             },
             dismissButton = {
                 TextButton(
                     onClick = { showCancelDialog = false },
-                    modifier = Modifier.testTag("cancelDeleteButton")
+                    modifier = Modifier.testTag("cancelDeleteButton"),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
                 ) { Text("Cancel") }
             }
         )

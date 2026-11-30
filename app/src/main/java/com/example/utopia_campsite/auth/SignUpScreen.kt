@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -141,12 +140,7 @@ fun onCreateAccount(
 fun SignUpScreen(
     modifier: Modifier = Modifier,
     navController: NavController,
-    onCreateAccount: (
-        firstName: String,
-        lastName: String,
-        email: String,
-        phone: String
-    ) -> Unit
+    onAccountCreated: (String) -> Unit
 ) {
     var userFirstName by remember { mutableStateOf("") }
     var userLastName by remember { mutableStateOf("") }
@@ -301,14 +295,14 @@ fun SignUpScreen(
                     firebaseError = ""
                     loadingState = true
                     onCreateAccount(
-                        userFirstName,
-                        userLastName,
-                        userEmail,
-                        userPhoneNumber,
-                        role = selectedRole.lowercase(), // dropdown shows "User"/"Owner"; Firestore and createUser expect "user"/"owner"
+                        firstName = userFirstName,
+                        lastName = userLastName,
+                        email = userEmail,
+                        phone = userPhoneNumber,
+                        role = selectedRole.lowercase(),
                         onSuccess = {
                             loadingState = false
-                            navController.navigate("user/campsites")
+                            onAccountCreated(selectedRole.lowercase())
                         },
                         onError = { errorMsg ->
                             loadingState = false
@@ -318,8 +312,8 @@ fun SignUpScreen(
                 }
             },
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF00C8B3),
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Text("Create Account")
@@ -334,5 +328,5 @@ fun SignUpScreen(
 @Composable
 fun SignUpScreenPreview() {
     val navController = rememberNavController()
-    SignUpScreen(modifier = Modifier, navController = navController, onCreateAccount = { _, _, _, _ -> })
+    SignUpScreen(modifier = Modifier, navController = navController, onAccountCreated  = {})
 }
