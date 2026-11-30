@@ -32,6 +32,22 @@ android {
     buildFeatures {
         compose = true
     }
+    packaging {
+        resources {
+            excludes += setOf(
+                "META-INF/LICENSE.md",
+                "META-INF/LICENSE-notice.md",
+                "META-INF/NOTICE.md",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1"
+            )
+        }
+    }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 configurations.all {
@@ -39,6 +55,9 @@ configurations.all {
         force("androidx.test.espresso:espresso-core:3.7.0")
         force("androidx.test.ext:junit:1.3.0")
     }
+}
+kotlin {
+    jvmToolchain(21)
 }
 
 dependencies {
@@ -59,6 +78,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.9.8")
     implementation("androidx.compose.material:material-icons-extended")
     implementation(platform(libs.firebase.bom))
+    implementation(libs.androidx.runtime)
     implementation(libs.firebase.firestore)
     implementation("network.chaintech:qr-kit:3.1.3")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
@@ -74,6 +94,12 @@ dependencies {
     androidTestImplementation("androidx.test:rules:1.6.1")
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    androidTestImplementation("io.mockk:mockk-android:1.13.13")
+    androidTestImplementation("io.mockk:mockk-android:1.13.13")
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("io.mockk:mockk:1.13.13")
 }
 
 tasks.matching { it.name.contains("AarMetadata") }.configureEach {
