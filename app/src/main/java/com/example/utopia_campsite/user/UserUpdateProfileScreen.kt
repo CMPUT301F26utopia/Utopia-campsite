@@ -77,10 +77,9 @@ fun UserUpdateProfileScreen(
         mutableStateOf(hasNotificationPermission())
     }
 
+    // Start from the saved setting, so editing other fields doesn't turn notifications off
     var notificationsEnabled by remember(user) {
-        mutableStateOf(
-            user.notificationsEnabled && hasNotificationPermission()
-        )
+        mutableStateOf(user.notificationsEnabled)
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -99,10 +98,6 @@ fun UserUpdateProfileScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasPermission = hasNotificationPermission()
-
-                if (!hasPermission) {
-                    notificationsEnabled = false
-                }
             }
         }
 
@@ -192,7 +187,7 @@ fun UserUpdateProfileScreen(
             )
 
             Switch(
-                checked = notificationsEnabled && hasPermission,
+                checked = notificationsEnabled,
                 onCheckedChange = { isChecked ->
                     if (!isChecked) {
                         notificationsEnabled = false
