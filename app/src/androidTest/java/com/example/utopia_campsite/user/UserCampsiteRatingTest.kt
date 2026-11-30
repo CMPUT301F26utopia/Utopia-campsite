@@ -44,4 +44,33 @@ class UserCampsiteRatingTest {
             assertEquals(4, submittedRating)
         }
     }
+
+    @Test
+    fun testChangeSelectedRating() {
+        var submittedRating = 0
+
+        composeTestRule.setContent {
+            UserCampsiteRating(
+                modifier = Modifier,
+                onDismiss = {},
+                onSubmit = { submittedRating = it }
+            )
+        }
+
+        composeTestRule
+            .onNodeWithTag("ratingStar_5")
+            .performClick()
+
+        composeTestRule
+            .onNodeWithTag("ratingStar_2")
+            .performClick()
+
+        composeTestRule
+            .onNodeWithTag("submitRatingButton")
+            .performClick()
+
+        composeTestRule.runOnIdle {
+            assertEquals(2, submittedRating)
+        }
+    }
 }

@@ -117,6 +117,7 @@ fun CalendarViewScreen(label: String, date: String, onDateChange: (String) -> Un
  * @param modifier: the Modifier used to configure the screen layout
  * @param filterViewModel: the ViewModel responsible for filtering campsites and managing results
  * @param navController: the navigation controller used to navigate between screens
+ * @param resultRoute: hardcoded route pointing to where the filter result page is at
  */
 @Composable
 fun UserFilterScreen(modifier: Modifier, filterViewModel: UserCampsiteFilterViewModel, navController: NavController, resultRoute: String = "user/filter/result") {

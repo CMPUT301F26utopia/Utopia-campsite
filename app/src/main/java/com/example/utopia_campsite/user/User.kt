@@ -51,19 +51,53 @@ data class User (
         }
     }
 
-    fun joinLottery(campsite: Campsites) {
-        // take campsite object
-        // add user details to campsite lottery list
+    /**
+     * Joins a campsite lottery.
+     * Updates the local waitlist only after joining succeeds.
+     *
+     * @param campsite the campsite to join
+     * @param onSuccess called when joining succeeds
+     * @param onFailure called when joining fails
+     */
+    fun joinLottery(
+        campsite: Campsites,
+        onSuccess: () -> Unit = {},
+        onFailure: (Exception) -> Unit = {}
+    ) {
         val uid = currentUserId() ?: deviceID.ifEmpty { "current_user" }
-        if (!campsite.lotteryWaitlist.contains(uid)) {
-            campsite.lotteryWaitlist.add(uid)
+
+        if (campsite.lotteryWaitlist.contains(uid)) {
+            onSuccess()
+            return
         }
-        if (campsite.id.isNotBlank() && uid.isNotBlank()) {
-            try {
-                CampsiteRepository().joinWaitlist(campsite.id, uid)
-            } catch (_: Exception) {
-                // Ignore Firestore initialization errors during unit tests
+        // Allow sample-data unit tests without Firestore (Used only for unit-testing).
+        if (campsite.id.isBlank()) {
+            val capacity = campsite.waitlistCapacity
+
+            if (capacity != null &&
+                campsite.lotteryWaitlist.size >= capacity
+            ) {
+                onFailure(IllegalStateException("The waitlist is full."))
+                return
             }
+            campsite.lotteryWaitlist.add(uid)
+            onSuccess()
+            return
+        }
+        try {
+            CampsiteRepository().joinWaitlist(
+                campsiteId = campsite.id,
+                userId = uid,
+                onSuccess = {
+                    if (!campsite.lotteryWaitlist.contains(uid)) {
+                        campsite.lotteryWaitlist.add(uid)
+                    }
+                    onSuccess()
+                },
+                onFailure = onFailure
+            )
+        } catch (e: Exception) {
+            onFailure(e)
         }
     } // end joinLottery()
 

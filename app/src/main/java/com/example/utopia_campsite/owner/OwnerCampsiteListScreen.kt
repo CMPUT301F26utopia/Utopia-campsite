@@ -130,10 +130,9 @@ fun determineCampsiteStatus(campsite: Campsites): String {
     }
 }
 /**
- * TODO: Cancelled Reservations need to be collectively decided on how it will be
  * Displays the owner's campsite listings with search and filtering functionality
  * Retrieves campsites belonging to the owner from the repository
- * Separates campsites into active, past, and cancelled reservation tabs
+ * Separates campsites into active, past, and canceled reservation tabs
  * Allows the owner to view campsite details, waitlists, and booked spots
  * @param modifier: modifier used to customize the screen's layout
  * @param owner: the owner whose campsite listings are displayed
@@ -144,6 +143,8 @@ fun determineCampsiteStatus(campsite: Campsites): String {
  * @param onBookedSpotsClick: callback function called when the view booked spots button is clicked
  * @param onHostSharedLotteryClick: callback function called when the host-with-other-owners button is clicked (US 02.04.02)
  * @param onInviteClick: callback function called with a shared lottery's ID when one of the owner's invites is clicked (US 02.04.02)
+ * @param onRegisterClick called when the owner chooses to register a campsite
+ * @param onMultipleLotteryScreen called when creating a combined lottery
  */
 @Composable
 fun OwnerCampsiteListScreen(
@@ -428,6 +429,7 @@ fun OwnerCampsiteCard(
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
+                .testTag("ownerCampsiteName")
                 .clickable(onClick = onCampsiteClick)
                 .padding(vertical = 8.dp)
         )
@@ -435,7 +437,8 @@ fun OwnerCampsiteCard(
         Text(
             text = "Status: $status",
             fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.testTag("ownerCampsiteStatus")
         )
 
         Spacer(modifier = modifier.height(8.dp))
@@ -469,6 +472,7 @@ fun OwnerCampsiteCard(
             horizontalArrangement = Arrangement.End
         ) {
             Button(
+                modifier = Modifier.testTag("ownerCampsiteActionButton"),
                 onClick = onActionClick,
                 contentPadding = PaddingValues(
                     horizontal = 12.dp,

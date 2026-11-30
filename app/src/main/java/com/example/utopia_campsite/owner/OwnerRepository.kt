@@ -187,9 +187,15 @@ class OwnerRepository {
     }
 
     /**
+     * Retrieves cancelled reservations belonging to an owner's campsites.
      *
+     * Reads users from Firestore and collects reservations whose
+     * campsite IDs belong to the owner.
      *
-     * */
+     * @param owner the owner whose reservations are requested
+     * @param onSuccess called with the matching users and reservations
+     * @param onFailure called if loading fails
+     */
     fun getCancelledReservations(
         owner: Owner,
         onSuccess: (List<Pair<User, Reservation>>) -> Unit,

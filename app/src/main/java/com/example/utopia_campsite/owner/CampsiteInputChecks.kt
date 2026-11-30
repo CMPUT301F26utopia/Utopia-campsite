@@ -35,6 +35,7 @@ import java.util.TimeZone
  * @param registrationEnd: the last day entrants can join the waiting list, as DD/MM/YYYY
  * @param bookingStart: the first day winners can book, as DD/MM/YYYY
  * @param bookingEnd: the last day winners can book, as DD/MM/YYYY
+ * @param waitlistCapacity optional maximum number of entrants allowed in the lottery waitlist; null means unlimited
  * @return the new campsite, or null if a required field is missing, not a valid number, or a period is not valid
  */
 fun buildCampsite(

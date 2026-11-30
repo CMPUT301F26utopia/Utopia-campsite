@@ -152,7 +152,8 @@ fun RegisterCampsiteScreen(
                 registrationStart = regStart,
                 registrationEnd = regEnd,
                 bookingStart = bookStart,
-                bookingEnd = bookEnd
+                bookingEnd = bookEnd,
+                waitlistCapacity = capacity
             )
             if (campsite == null) {
                 submitting = false

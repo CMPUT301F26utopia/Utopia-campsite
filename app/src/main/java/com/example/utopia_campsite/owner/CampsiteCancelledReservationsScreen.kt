@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,8 +30,14 @@ import com.example.utopia_campsite.user.Reservation
 import com.example.utopia_campsite.user.User
 
 /**
+ * Displays cancelled reservations for an owner's campsites.
  *
- * */
+ * Shows the campsite name, entrant name, reservation dates,
+ * and cancellation status. Owners can expand each reservation
+ * to view its guest count and reservation ID.
+ *
+ * @param owner the owner whose cancelled reservations are displayed
+ */
 @Composable
 fun CampsiteCancelledReservationsScreen(owner: Owner) {
     var cancellations by remember {
@@ -84,14 +91,16 @@ fun CampsiteCancelledReservationsScreen(owner: Owner) {
                     Text(
                         text = campsiteName,
                         fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.testTag("cancelledCampsiteName")
                     )
 
                     // Reservation status
                     Text(
                         text = "Status: Cancelled",
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.testTag("cancelledReservationStatus")
                     )
 
                     // Reservation summary
@@ -125,7 +134,8 @@ fun CampsiteCancelledReservationsScreen(owner: Owner) {
                         horizontalArrangement = Arrangement.End
                     ) {
                         Button(
-                            onClick = { expanded = !expanded }
+                            onClick = { expanded = !expanded },
+                            modifier = Modifier.testTag("cancelledReservationDetailsButton")
                         ) {
                             Text(
                                 text = if (expanded) "Hide Details"
@@ -136,8 +146,15 @@ fun CampsiteCancelledReservationsScreen(owner: Owner) {
                     }
 
                     if (expanded) {
-                        Text("Guests: ${reservation.numOfGuests}")
-                        Text("Reservation ID: ${reservation.reservationId}")
+                        Text(
+                            text = "Guests: ${reservation.numOfGuests}",
+                            modifier = Modifier.testTag("cancelledReservationGuests")
+                        )
+
+                        Text(
+                            text = "Reservation ID: ${reservation.reservationId}",
+                            modifier = Modifier.testTag("cancelledReservationId")
+                        )
                     }
                     HorizontalDivider()
                 }

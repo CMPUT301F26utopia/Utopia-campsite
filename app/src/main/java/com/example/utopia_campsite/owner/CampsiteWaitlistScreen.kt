@@ -6,10 +6,21 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.utopia_campsite.user.User
 import com.example.utopia_campsite.user.UserRepository
 
+/**
+ * Displays the entrants registered for a campsite's lottery waitlist.
+ *
+ * Retrieves each entrant's information from Firebase and displays
+ * their name and email address. Also shows the total number of
+ * registered entrants and an empty message when the waitlist is empty.
+ *
+ * @param campsite the campsite whose waitlist is displayed
+ * @param onBack callback invoked when the Back button is pressed
+ */
 @Composable
 fun CampsiteWaitlistScreen(
     campsite: Campsites,
@@ -40,8 +51,14 @@ fun CampsiteWaitlistScreen(
             Text("Back")
         }
 
-        Text("Lottery Waitlist: ${campsite.name}")
-        Text("Total Entrants: ${campsite.lotteryWaitlist.size}")
+        Text(
+            text = "Lottery Waitlist: ${campsite.name}",
+            modifier = Modifier.testTag("waitlistTitle")
+        )
+        Text(
+            text = "Total Entrants: ${campsite.lotteryWaitlist.size}",
+            modifier = Modifier.testTag("waitlistEntrantCount")
+        )
 
         HorizontalDivider()
 
@@ -49,13 +66,23 @@ fun CampsiteWaitlistScreen(
             error != null -> Text(error!!)
 
             campsite.lotteryWaitlist.isEmpty() ->
-                Text("No entrants have joined the waitlist.")
+                Text(
+                    text = "No entrants have joined the waitlist.",
+                    modifier = Modifier.testTag("waitlistEmptyMessage")
+                )
 
             else -> LazyColumn {
                 items(entrants, key = { it.deviceID }) { user ->
                     Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                        Text("${user.firstName} ${user.lastName}")
-                        Text(user.email)
+                        Text(
+                            text = "${user.firstName} ${user.lastName}",
+                            modifier = Modifier.testTag("waitlistEntrantName")
+                        )
+                        Text(
+                            text = user.email,
+                            modifier = Modifier.testTag("waitlistEntrantEmail")
+                        )
+
                         HorizontalDivider()
                     }
                 }

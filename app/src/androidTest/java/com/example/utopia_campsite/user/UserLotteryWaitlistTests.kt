@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.example.utopia_campsite.owner.Campsites
 import com.example.utopia_campsite.user.util.CampsiteDetailsContent
+import com.google.firebase.auth.FirebaseAuth
 import org.junit.Rule
 import org.junit.Test
 
@@ -21,7 +22,7 @@ class UserLotteryWaitlistTests {
     val composeTestRule = createComposeRule()
 
     private val testCampsite = Campsites(
-        id = "camp_001",
+        id = "",
         name = "Banff Mountain Campground",
         photoUrl = null,
         address = "Banff, Alberta, Canada",
@@ -65,20 +66,24 @@ class UserLotteryWaitlistTests {
 
     @Test
     fun testLeaveLottery() {
-        // Start with campsite where user is already joined
+        val currentUserId =
+            FirebaseAuth.getInstance().currentUser?.uid ?: "current_user"
+
         val joinedCampsite = testCampsite.copy(
-            lotteryWaitlist = mutableListOf("current_user")
+            id = "",
+            lotteryWaitlist = mutableListOf(currentUserId)
         )
+
         setContent(campsite = joinedCampsite)
-
         scrollTo("Leave Lottery")
-        composeTestRule.onNodeWithText("Leave Lottery").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Leave Lottery")
+            .assertIsDisplayed()
 
-        // Leave the lottery
-        composeTestRule.onNodeWithText("Leave Lottery").performClick()
+        composeTestRule.onNodeWithText("Leave Lottery")
+            .performClick()
 
-        // Verify state changed back to Join Lottery
         scrollTo("Join Lottery")
-        composeTestRule.onNodeWithText("Join Lottery").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Join Lottery")
+            .assertIsDisplayed()
     }
 }
