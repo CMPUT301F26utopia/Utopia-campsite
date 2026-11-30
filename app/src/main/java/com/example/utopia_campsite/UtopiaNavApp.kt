@@ -17,6 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -31,6 +33,8 @@ import com.example.utopia_campsite.admin.AdminCampsiteRatingsScreen
 import com.example.utopia_campsite.admin.AdminConversationListRoute
 import com.example.utopia_campsite.admin.AdminConversationRoute
 import com.example.utopia_campsite.admin.AdminImageScreen
+import com.example.utopia_campsite.admin.AllProfilesScreen
+import com.example.utopia_campsite.admin.BrowseProfileScreen
 
 import com.example.utopia_campsite.auth.SignUpScreen
 import com.example.utopia_campsite.auth.WelcomeScreen
@@ -72,7 +76,7 @@ import com.example.utopia_campsite.owner.SharedLotteryRepository
 import com.example.utopia_campsite.owner.SharedLotteryRules
 import com.example.utopia_campsite.owner.isSharedLottery
 import com.example.utopia_campsite.user.MultipleLotteryWinnerScreen
-
+import com.example.utopia_campsite.user.acceptSingleLotteryOffer
 /**
  * Defines the navigation routes between the application's screens
  * Initializes a shared campsite filtering ViewModel for the filter and results screens
@@ -105,7 +109,8 @@ fun UtopiaNavApp() {
     val currentRoute = backStackEntry?.destination?.route
     //change the route to the admin which shows all notifications created by owner to a user
     val notificationsScreenRoute = if (showAdminNavigation) "admin/allnotifications" else "user/notifications"
-    val showBottomNavigationBar = currentRoute == homeScreenRoute || currentRoute == profileScreenRoute || currentRoute == notificationsScreenRoute
+    val allProfilesRoute = "admin/allprofiles"
+    val showBottomNavigationBar = currentRoute == homeScreenRoute || currentRoute == profileScreenRoute || currentRoute == notificationsScreenRoute || currentRoute == allProfilesRoute
 
 
     val filterViewModel: UserCampsiteFilterViewModel = viewModel() // Shared instance of filter-view-model for filter screens
@@ -113,11 +118,14 @@ fun UtopiaNavApp() {
     val ownerRepository = remember { OwnerRepository() }
     val currentUser = FirebaseAuth.getInstance().currentUser
     val startPage = if (currentUser != null) "role_loading" else "welcome"
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(currentUser?.uid) {
         val uid = currentUser?.uid ?: return@LaunchedEffect
 
         fun openHome(role: String) {
+            // rotated before the profile loaded: this screen is gone, the new one opens the home page
+            if (lifecycleOwner.lifecycle.currentState == Lifecycle.State.DESTROYED) return
             userRole = role
             activeMode = role
 
@@ -146,9 +154,11 @@ fun UtopiaNavApp() {
                         openHome("owner")
                     },
                     onFailure = {
-                        navController.navigate("welcome") {
-                            popUpTo("role_loading") {
-                                inclusive = true
+                        if (lifecycleOwner.lifecycle.currentState != Lifecycle.State.DESTROYED) { // same as in openHome
+                            navController.navigate("welcome") {
+                                popUpTo("role_loading") {
+                                    inclusive = true
+                                }
                             }
                         }
                     }
@@ -164,8 +174,8 @@ fun UtopiaNavApp() {
                     navController = navController,
                     homeScreenRoute = homeScreenRoute,
                     profileScreenRoute = profileScreenRoute,
-                    //change the route to the admin which shows all notifications created by owner to a user
                     notificationsScreenRoute = notificationsScreenRoute,
+                    adminAllProfilesRoute = allProfilesRoute,
                     onSwitchRole = if (userRole == "admin") { newRole ->
                         if (newRole in listOf("user", "owner", "admin")) {
                             activeMode = newRole
@@ -487,6 +497,16 @@ fun UtopiaNavApp() {
                             onDecline = {
                                 CampsiteRepository().declineLotteryOffer(campsite!!.id)
                             },
+                            onAccept = if (!campsite!!.isSharedLottery()) {
+                                { start, end, guests ->
+                                    acceptSingleLotteryOffer(
+                                        campsite!!.id,
+                                        start,
+                                        end,
+                                        guests
+                                    )
+                                }
+                            } else null,
                             // US 02.04.02: a shared lottery winner chooses which campsite to stay at
                             campsiteOptions = SharedLotteryRules.availableChoices(campsite!!, allCampsites),
                             onChooseCampsite = if (campsite!!.isSharedLottery()) {
@@ -896,7 +916,7 @@ fun UtopiaNavApp() {
                 if (userRole != "admin") {
                     Text("Only admins can manage images")
                 } else {
-                    AdminImageScreen()
+                    AdminImageScreen(onBack = { navController.popBackStack() })
                 }
             }
 
@@ -956,7 +976,36 @@ fun UtopiaNavApp() {
                 }//end launched effect
 
                 NotificationsLogScreen(notificationsList, usersList, ownersList)
-            }
+            } //end composable
+
+            composable("admin/allprofiles") {
+                val adminDeviceId = FirebaseAuth.getInstance().currentUser?.uid
+                val ownersList = remember { mutableStateListOf<Owner>() }
+                val usersList = remember { mutableStateListOf<User>() }
+                val adminsList = remember { mutableStateListOf<User>() }
+
+                LaunchedEffect(Unit) {
+                    UserRepository().getUsers(
+                        onSuccess = { userList ->
+                            usersList.clear()
+                            usersList.addAll(userList.filter { it.role == "user" })
+                            adminsList.addAll(userList.filter { it.role == "admin" && it.deviceID != adminDeviceId }) //profiles of other admins excluding the one viewing the profiles
+                        },
+                        onFailure = {}
+                    )
+
+                    OwnerRepository().getOwners(
+                        onSuccess = { ownerList ->
+                            ownersList.clear()
+                            ownersList.addAll(ownerList.filter { it.role == "owner" })
+                        },
+                        onFailure = {}
+                    )
+                }//end launched effect
+
+                BrowseProfileScreen(ownersList, usersList, adminsList)
+            } //end composable
+
 
             // ================================================================================================================================================================================
             // SHARED ROUTES

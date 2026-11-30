@@ -11,6 +11,9 @@ package com.example.utopia_campsite.user.util
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -97,7 +100,30 @@ fun CampsiteDetailsContent(
     var isJoined by remember(campsite, currentUserId) {
         mutableStateOf(campsite.lotteryWaitlist.contains(currentUserId) || (user.deviceID.isNotEmpty() && campsite.lotteryWaitlist.contains(user.deviceID)))
     }
+    var joinError by remember { mutableStateOf<String?>(null) }
+    var isJoining by remember { mutableStateOf(false) }
     var showQrCode by remember { mutableStateOf(false) }
+
+    val isWithinRegistration = remember(campsite.registrationDate) {
+        if (campsite.registrationDate.isBlank()) true
+        else {
+            try {
+                val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                dateFormat.isLenient = false
+                val today = dateFormat.parse(dateFormat.format(Date()))!!
+                val parts = campsite.registrationDate.split("-")
+                if (parts.size == 2) {
+                    val start = dateFormat.parse(parts[0].trim())
+                    val end = dateFormat.parse(parts[1].trim())
+                    if (start != null && end != null) {
+                        !today.before(start) && !today.after(end)
+                    } else true
+                } else true
+            } catch (_: Exception) {
+                true
+            }
+        }
+    }
 
     // Stack the campsite's details from top to bottom
     Column(modifier = Modifier.fillMaxSize()) {
@@ -110,7 +136,9 @@ fun CampsiteDetailsContent(
 
         // The whole page is one LazyColumn so the details and the reviews scroll together
         LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -231,17 +259,21 @@ fun CampsiteDetailsContent(
                         }
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .clickable { checkedState = !checkedState },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = checkedState,
-                            onCheckedChange = { checkedState = it }
-                        )
-                        Text(text = "I confirm that I have read the terms and conditions.")
-                    }
+        if (isWithinRegistration) {
+        if (!isJoined) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { checkedState = !checkedState },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = checkedState,
+                    onCheckedChange = { checkedState = it }
+                )
+                Text(text = "I confirm that I have read the terms and conditions.")
+            }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -259,22 +291,45 @@ fun CampsiteDetailsContent(
             } else {
                 Button(
                     onClick = {
-                        user.joinLottery(campsite)
-                        isJoined = true
+                        isJoining = true
+                        joinError = null
+
+                        user.joinLottery(
+                            campsite = campsite,
+                            onSuccess = {
+                                isJoined = true
+                                isJoining = false
+                            },
+                            onFailure = { exception ->
+                                joinError = exception.message
+                                    ?: "Unable to join lottery."
+                                isJoining = false
+                            }
+                        )
                     },
-                    enabled = checkedState
+                    enabled = checkedState && !isJoining
                 ) {
-                    Text(text = "Join Lottery")
+                    Text(if (isJoining) "Joining..." else "Join Lottery")
                 }
             }
-        }
+        } } else { Text("Cannot join lottery unless within registration period.") }
+
+                    joinError?.let { message ->
+                        Text(
+                            text = message,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("joinLotteryError")
+                        )
+                    }
 
                     if (onPostReview != null) {
                         OutlinedTextField(
                             value = reviewText,
                             onValueChange = { reviewText = it; postError = null },
                             label = { Text("Write a review") },
-                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
                             maxLines = 5
                         )
                         postError?.let {
@@ -317,7 +372,9 @@ fun CampsiteDetailsContent(
                     val reviewerName = review.substringBefore(": ", missingDelimiterValue = "")
                     val reviewBody = review.substringAfter(": ")
 
-                    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    Card(modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             if (reviewerName.isNotBlank()) {
                                 Text(

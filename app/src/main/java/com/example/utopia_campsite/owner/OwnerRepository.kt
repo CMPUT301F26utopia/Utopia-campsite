@@ -166,14 +166,15 @@ class OwnerRepository {
     fun cancelUserReservation(userId: String, campsite: Campsites) {
         db.collection("campsites")
             .document(campsite.id)
-            .update("usersBooked", FieldValue.arrayRemove(userId))
+            .update("usersBooked", FieldValue.arrayRemove(db.collection("users").document(userId) ))
             .addOnSuccessListener {
                 // send() needs the whole user to skip anyone who turned notifications off
                 UserRepository().getUser(
                     userId,
                     onSuccess = { user ->
                         NotificationRepository().send(
-                            ownerId = FirebaseAuth.getInstance().currentUser?.uid ?: "", // the signed in owner
+                            ownerId = FirebaseAuth.getInstance().currentUser?.uid
+                                ?: "", // the signed in owner
                             campsiteId = campsite.id,
                             title = "Reservation cancelled",
                             body = "The owner cancelled your reservation at ${campsite.name}.",
@@ -186,9 +187,15 @@ class OwnerRepository {
     }
 
     /**
+     * Retrieves cancelled reservations belonging to an owner's campsites.
      *
+     * Reads users from Firestore and collects reservations whose
+     * campsite IDs belong to the owner.
      *
-     * */
+     * @param owner the owner whose reservations are requested
+     * @param onSuccess called with the matching users and reservations
+     * @param onFailure called if loading fails
+     */
     fun getCancelledReservations(
         owner: Owner,
         onSuccess: (List<Pair<User, Reservation>>) -> Unit,

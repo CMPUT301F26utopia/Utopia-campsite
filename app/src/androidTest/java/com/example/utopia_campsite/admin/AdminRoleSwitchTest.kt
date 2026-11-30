@@ -38,6 +38,7 @@ class AdminRoleSwitchTest {
                 navController = rememberNavController(),
                 homeScreenRoute = homeScreenRoute,
                 profileScreenRoute = "user/profile",
+                adminAllProfilesRoute = "admin/allprofiles",
                 onSwitchRole = { newRole -> homeScreenRoute = "$newRole/campsites" }
             )
         }
@@ -54,7 +55,8 @@ class AdminRoleSwitchTest {
             BottomNavigationBar(
                 navController = rememberNavController(),
                 homeScreenRoute = "user/campsites",
-                profileScreenRoute = "user/profile"
+                profileScreenRoute = "user/profile",
+                adminAllProfilesRoute = "admin/allprofiles"
             )
         }
 
